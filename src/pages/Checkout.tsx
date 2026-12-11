@@ -5,7 +5,7 @@ import { useCartLines, useStore } from "../store";
 import type { Payment } from "../types";
 import { useTitle } from "../ui";
 
-const cities = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الطائف", "أبها", "تبوك", "بريدة", "أخرى"];
+const cities = ["إدلب", "حلب", "حماة", "اللاذقية", "حمص", "دمشق", "طرطوس", "أخرى"];
 
 export function Checkout() {
   useTitle("إتمام الطلب");
@@ -15,7 +15,7 @@ export function Checkout() {
   const placed = useRef(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [city, setCity] = useState("الرياض");
+  const [city, setCity] = useState("إدلب");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [payment, setPayment] = useState<Payment>("عند الاستلام");

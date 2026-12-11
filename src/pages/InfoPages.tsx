@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { formatDate, money } from "../format";
+import { formatDate, money, SHOP_CITY, SHOP_PHONE, whatsappHref } from "../format";
 import { useStore } from "../store";
 import type { OrderStatus } from "../types";
 import { Empty, ProductCard, useTitle } from "../ui";
@@ -44,7 +44,7 @@ export function About() {
           بدأت بيت العطور من فكرة بسيطة: أن يكون للعطر العربي بيت واضح، لا رف مزدحم. نختار المادة، نهدّئ التركيبة، ثم نضعها في زجاجة تُهدى.
         </p>
         <p>
-          نعمل من الرياض، ونشحن داخل المملكة. العود والمسك والورد ليست موضة عندنا، بل أصل القائمة. وإلى جانبها عطور أنهاريّة لمن يريد خفة بلا ضجيج.
+          نعمل من إدلب. العود والمسك والورد ليست موضة عندنا، بل أصل القائمة. وإلى جانبها عطور أنهاريّة لمن يريد خفة بلا ضجيج.
         </p>
         <div className="reasons about-reasons">
           <article className="reason">
@@ -62,9 +62,10 @@ export function About() {
         </div>
         <div className="visit">
           <h2>الزيارة</h2>
-          <p>حي الياسمين، الرياض</p>
+          <p>{SHOP_CITY}</p>
           <p>السبت – الخميس، من ٤ عصراً حتى ١٠ مساءً</p>
-          <p dir="ltr">+966 11 483 2200</p>
+          <p><a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a></p>
+          <p><a href={whatsappHref()} target="_blank" rel="noreferrer">واتساب</a></p>
           <Link className="btn btn-dark" to="/contact">
             راسل الدار
           </Link>
@@ -78,21 +79,26 @@ export function Contact() {
   useTitle("تواصل");
   const { addMessage } = useStore();
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState("استفسار عن منتج");
   const [body, setBody] = useState("");
-  const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim().length < 2 || body.trim().length < 8) {
-      setError("اكتب اسمك ورسالة أوضح.");
+    const cleanName = name.trim();
+    const cleanBody = body.trim();
+    if (cleanName.length < 2 || cleanBody.length < 2) {
+      setError("اكتب اسمك والرسالة.");
+      setSent(false);
       return;
     }
-    addMessage({ name: name.trim(), phone: phone.trim(), email: email.trim(), topic, body: body.trim() });
-    setDone(true);
+    const text = `مرحباً بيت العطور\nالاسم: ${cleanName}\nالرسالة: ${cleanBody}`;
+    addMessage({ name: cleanName, phone: SHOP_PHONE, email: "", topic: "واتساب", body: cleanBody });
+    const url = whatsappHref(text);
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) window.location.href = url;
+    setError("");
+    setSent(true);
   };
 
   return (
@@ -100,48 +106,25 @@ export function Contact() {
       <div className="wrap narrow">
         <p className="eyebrow">الدار تسمع</p>
         <h1>تواصل معنا</h1>
-        <p className="intro">رسالتك تصل إلى صندوق الموظف على هذا الجهاز. للطلبات الجملة والتغليف اذكر رقم الطلب إن وُجد.</p>
-        {done ? (
-          <div className="panel">
-            <h2>وصلت رسالتك</h2>
-            <p>سيراها الموظف في لوحة التحكم تحت الرسائل.</p>
-            <Link className="btn btn-dark" to="/shop">
-              العودة للمتجر
-            </Link>
-          </div>
-        ) : (
-          <form className="panel form-grid" onSubmit={submit}>
-            <label className="field">
-              الاسم
-              <input value={name} onChange={(event) => setName(event.target.value)} required />
-            </label>
-            <label className="field">
-              الجوال
-              <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" />
-            </label>
-            <label className="field">
-              البريد
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label className="field">
-              الموضوع
-              <select value={topic} onChange={(event) => setTopic(event.target.value)}>
-                <option>استفسار عن منتج</option>
-                <option>طلب جملة</option>
-                <option>تغليف هدايا</option>
-                <option>أخرى</option>
-              </select>
-            </label>
-            <label className="field full">
-              الرسالة
-              <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={5} required />
-            </label>
-            {error && <p className="alert full">{error}</p>}
-            <button className="btn btn-dark" type="submit">
-              إرسال
-            </button>
-          </form>
-        )}
+        <p className="intro">اكتب اسمك ورسالتك، ثم أرسلها على واتساب بضغطة واحدة. تصل الرسالة وفيها الاسم والنص معاً.</p>
+        <p className="intro">
+          {SHOP_CITY}
+          {" · "}
+          <a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
+        </p>
+        <form className="panel stack" onSubmit={submit}>
+          <label className="field">
+            الاسم
+            <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
+          </label>
+          <label className="field">
+            الرسالة
+            <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={5} required placeholder="اكتب رسالتك" />
+          </label>
+          {error && <p className="alert">{error}</p>}
+          {sent && <p className="flash">فُتحت واتساب وفيها اسمك ورسالتك.</p>}
+          <button className="btn btn-whatsapp" type="submit">إرسال عبر واتساب</button>
+        </form>
       </div>
     </div>
   );

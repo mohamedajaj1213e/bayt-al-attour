@@ -119,23 +119,21 @@ export function ProductPage() {
             <button className="text-link" type="button" onClick={share}>
               مشاركة العطر
             </button>
-            <section className="pyramid">
-              <h2>هرم العطر</h2>
-              <div>
-                <article>
-                  <span>القدمة</span>
-                  <p>{product.notes.top.join(" · ")}</p>
-                </article>
-                <article>
-                  <span>القلب</span>
-                  <p>{product.notes.heart.join(" · ")}</p>
-                </article>
-                <article>
-                  <span>القاعدة</span>
-                  <p>{product.notes.base.join(" · ")}</p>
-                </article>
-              </div>
-            </section>
+            {([["القدمة", product.notes.top], ["القلب", product.notes.heart], ["القاعدة", product.notes.base]] as const).some(([, notes]) => notes.length > 0) && (
+              <section className="pyramid">
+                <h2>هرم العطر</h2>
+                <div>
+                  {([["القدمة", product.notes.top], ["القلب", product.notes.heart], ["القاعدة", product.notes.base]] as const)
+                    .filter(([, notes]) => notes.length > 0)
+                    .map(([label, notes]) => (
+                      <article key={label}>
+                        <span>{label}</span>
+                        <p>{notes.join(" · ")}</p>
+                      </article>
+                    ))}
+                </div>
+              </section>
+            )}
           </div>
         </div>
         {related.length > 0 && (

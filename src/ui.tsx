@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { fromPrice, money, totalStock } from "./format";
+import { fromPrice, money, publicUrl, SHOP_CITY, SHOP_PHONE, totalStock, whatsappHref } from "./format";
 import { useStore } from "./store";
 import type { Product } from "./types";
 
@@ -124,7 +124,7 @@ export function Qty({
 function Brand() {
   return (
     <Link to="/" className="brand">
-      <img src="/logo.png" alt="بيت العطور" />
+      <img src={publicUrl("logo.png")} alt="بيت العطور" />
     </Link>
   );
 }
@@ -161,7 +161,7 @@ export function Layout() {
         تخطي إلى المحتوى
       </a>
       <header className="site-header">
-        <div className="announce">شحن مجاني فوق ٣٠٠ ر.س داخل المملكة · تغليف هدية متاح · ثبات يدوم</div>
+        <div className="announce">توصيل داخل إدلب · تغليف هدية متاح · ثبات يدوم</div>
         <div className="nav wrap">
           <button
             className="icon-btn menu-btn"
@@ -277,10 +277,10 @@ export function Layout() {
           </div>
           <div>
             <h2>الدار</h2>
-            <p>حي الياسمين، الرياض</p>
+            <p>{SHOP_CITY}</p>
             <p>السبت – الخميس · ٤ عصراً – ١٠ مساءً</p>
-            <p dir="ltr">+966 11 483 2200</p>
-            <p>hello@bayt-alattor.sa</p>
+            <a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
+            <a href={whatsappHref()} target="_blank" rel="noreferrer">واتساب</a>
           </div>
         </div>
         <div className="wrap foot-bottom">

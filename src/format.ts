@@ -3,6 +3,19 @@ import type { Product } from "./types";
 export const SHIPPING_FREE_FROM = 300;
 export const SHIPPING_FEE = 25;
 export const GIFT_FEE = 35;
+export function publicUrl(path: string) {
+  return `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
+}
+
+export const SHOP_CITY = "إدلب";
+export const SHOP_PHONE = "0997836973";
+export const WHATSAPP_NUMBER = "963997836973";
+
+export function whatsappHref(text?: string) {
+  const base = `https://wa.me/${WHATSAPP_NUMBER}`;
+  if (!text) return base;
+  return `${base}?text=${encodeURIComponent(text)}`;
+}
 
 export function money(value: number) {
   return new Intl.NumberFormat("ar-SA", {

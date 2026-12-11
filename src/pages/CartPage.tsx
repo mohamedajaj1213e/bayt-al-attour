@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { GIFT_FEE, SHIPPING_FREE_FROM, money, shippingFor } from "../format";
+import { cartWhatsappText, shareCartPdf, type ShareLine } from "../cartShare";
+import { GIFT_FEE, SHIPPING_FREE_FROM, money, shippingFor, whatsappHref } from "../format";
 import { useCartLines, useStore } from "../store";
 import { Bottle, Empty, Qty, useTitle } from "../ui";
 
@@ -7,9 +9,33 @@ export function CartPage() {
   useTitle("السلة");
   const lines = useCartLines();
   const { setQty, removeFromCart } = useStore();
+  const [pdfNote, setPdfNote] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const shipping = shippingFor(subtotal);
   const blocked = lines.some((line) => !line.product || !line.size || line.qty > (line.size?.stock ?? 0));
+  const shareLines: ShareLine[] = lines.map((line) => ({
+    name: line.product?.name ?? "منتج لم يعد متاحاً",
+    ml: line.ml,
+    qty: line.qty,
+    lineTotal: line.lineTotal,
+    available: Boolean(line.product && line.size),
+  }));
+  const whatsappText = cartWhatsappText(shareLines, subtotal, shipping);
+
+  const printPdf = async () => {
+    setPdfBusy(true);
+    setPdfNote("");
+    try {
+      const result = await shareCartPdf(shareLines, subtotal, shipping);
+      if (result === "shared") setPdfNote("اختر واتساب من نافذة المشاركة لإرسال الملف.");
+      if (result === "downloaded") setPdfNote("تم تنزيل ملف PDF. أرفقه في محادثة واتساب.");
+    } catch {
+      setPdfNote("تعذر إنشاء الملف. أعد المحاولة.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   if (lines.length === 0) {
     return (
@@ -81,6 +107,13 @@ export function CartPage() {
                 إتمام الطلب
               </Link>
             )}
+            <a className="btn btn-whatsapp" href={whatsappHref(whatsappText)} target="_blank" rel="noreferrer">
+              إرسال السلة إلى واتساب
+            </a>
+            <button className="btn btn-line" type="button" onClick={printPdf} disabled={pdfBusy}>
+              {pdfBusy ? "جارٍ تجهيز الملف…" : "طباعة PDF لإرساله"}
+            </button>
+            {pdfNote ? <p className="meta">{pdfNote}</p> : <p className="meta">الملف يُرفق في واتساب، أو تُرسل قائمة المنتجات مباشرة.</p>}
             <Link className="text-link" to="/shop">
               متابعة التسوق
             </Link>

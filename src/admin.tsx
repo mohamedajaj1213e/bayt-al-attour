@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
-import { formatDate, money, splitNotes, totalStock } from "./format";
+import { formatDate, money, publicUrl, splitNotes, totalStock } from "./format";
 import { STAFF_LOGIN, useStore } from "./store";
 import { categories, genders, statuses, type OrderStatus, type Product } from "./types";
 import { useTitle } from "./ui";
@@ -27,7 +27,7 @@ export function AdminLogin() {
   return (
     <div className="login-split">
       <section className="login-brand">
-        <img className="login-logo" src="/logo.png" alt="بيت العطور" />
+        <img className="login-logo" src={publicUrl("logo.png")} alt="بيت العطور" />
         <p className="eyebrow light">لوحة الموظف</p>
         <p>من هنا تُدار العطور، الطلبات، ورسائل الزوار. البيانات تبقى على هذا المتصفح.</p>
       </section>
@@ -88,7 +88,7 @@ export function AdminShell() {
     <div className="admin-shell">
       <aside className="admin-side">
         <Link to="/staff" className="admin-brand">
-          <img src="/logo.png" alt="بيت العطور" />
+          <img src={publicUrl("logo.png")} alt="بيت العطور" />
           <small>لوحة الموظف</small>
         </Link>
         <nav>
@@ -106,7 +106,7 @@ export function AdminShell() {
             الرسائل
             {unread > 0 && <em>{unread}</em>}
           </NavLink>
-          <a className="side-link" href="/" target="_blank" rel="noreferrer">
+          <a className="side-link" href={import.meta.env.BASE_URL} target="_blank" rel="noreferrer">
             عرض المتجر
           </a>
         </nav>
@@ -295,7 +295,11 @@ export function ProductsAdmin() {
               <tr key={product.id}>
                 <td>
                   <span className="name-cell">
-                    <i className="swatch" style={{ background: product.accent }} />
+                    {product.image ? (
+                      <img className="thumb" src={product.image} alt="" />
+                    ) : (
+                      <i className="swatch" style={{ background: product.accent }} />
+                    )}
                     {product.name}
                   </span>
                 </td>
@@ -341,6 +345,34 @@ export function ProductForm() {
   return <ProductEditor key={id ?? "new"} initial={existing} />;
 }
 
+function readProductImage(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 900;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) {
+        URL.revokeObjectURL(url);
+        reject(new Error("canvas"));
+        return;
+      }
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image"));
+    };
+    img.src = url;
+  });
+}
+
 function ProductEditor({ initial }: { initial?: Product }) {
   const { saveProduct, deleteProduct } = useStore();
   const navigate = useNavigate();
@@ -349,10 +381,7 @@ function ProductEditor({ initial }: { initial?: Product }) {
   const [description, setDescription] = useState(initial?.description ?? "");
   const [category, setCategory] = useState<Product["category"]>(initial?.category ?? "عود");
   const [gender, setGender] = useState<Product["gender"]>(initial?.gender ?? "للجنسين");
-  const [top, setTop] = useState(initial?.notes.top.join("، ") ?? "");
   const [heart, setHeart] = useState(initial?.notes.heart.join("، ") ?? "");
-  const [base, setBase] = useState(initial?.notes.base.join("، ") ?? "");
-  const [accent, setAccent] = useState(initial?.accent ?? "#8d3a4e");
   const [image, setImage] = useState(initial?.image ?? "");
   const [featured, setFeatured] = useState(initial?.featured ?? false);
   const [bestseller, setBestseller] = useState(initial?.bestseller ?? false);
@@ -371,8 +400,7 @@ function ProductEditor({ initial }: { initial?: Product }) {
       .sort((a, b) => a.ml - b.ml);
     if (name.trim().length < 2) return setError("اسم العطر قصير.");
     if (cleanSizes.length === 0) return setError("أدخل حجماً بسعر أكبر من صفر.");
-    const notes = { top: splitNotes(top), heart: splitNotes(heart), base: splitNotes(base) };
-    if (notes.top.length + notes.heart.length + notes.base.length === 0) return setError("أضف نوتة واحدة على الأقل.");
+    if (!image) return setError("أضف صورة العطر.");
     const product: Product = {
       id: initial?.id ?? `p-${crypto.randomUUID().slice(0, 8)}`,
       name: name.trim(),
@@ -380,10 +408,10 @@ function ProductEditor({ initial }: { initial?: Product }) {
       description: description.trim() || subtitle.trim() || name.trim(),
       category,
       gender,
-      notes,
+      notes: { top: initial?.notes.top ?? [], heart: splitNotes(heart), base: initial?.notes.base ?? [] },
       sizes: cleanSizes,
-      accent,
-      image: image.trim() || undefined,
+      accent: initial?.accent ?? "#b8956c",
+      image,
       featured,
       bestseller,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
@@ -432,26 +460,32 @@ function ProductEditor({ initial }: { initial?: Product }) {
             ))}
           </select>
         </label>
-        <label className="field">
-          القدمة
-          <input value={top} onChange={(event) => setTop(event.target.value)} placeholder="برغموت، زعفران" />
-        </label>
-        <label className="field">
+        <label className="field full">
           القلب
-          <input value={heart} onChange={(event) => setHeart(event.target.value)} placeholder="ورد، عود" />
-        </label>
-        <label className="field">
-          القاعدة
-          <input value={base} onChange={(event) => setBase(event.target.value)} placeholder="مسك، عنبر" />
-        </label>
-        <label className="field">
-          لون الزجاجة
-          <input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} />
+          <input value={heart} onChange={(event) => setHeart(event.target.value)} placeholder="ورد، عود (اختياري)" />
         </label>
         <label className="field full">
-          رابط صورة اختياري
-          <input value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://" />
+          صورة العطر
+          <input
+            type="file"
+            accept="image/*"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (!file.type.startsWith("image/")) {
+                setError("اختر ملف صورة.");
+                return;
+              }
+              try {
+                setImage(await readProductImage(file));
+                setError("");
+              } catch {
+                setError("تعذر قراءة الصورة. جرّب ملفاً آخر.");
+              }
+            }}
+          />
         </label>
+        {image ? <img className="image-preview full" src={image} alt="معاينة العطر" /> : null}
         <label className="check-row">
           <input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} />
           يظهر في المختارات

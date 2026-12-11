@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { publicUrl } from "../format";
 import { Bottle, ProductCard, useTitle } from "../ui";
 import { useStore } from "../store";
 
@@ -35,9 +36,9 @@ export function Home() {
         </div>
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow light">دار عطور خاصة · الرياض</p>
+            <p className="eyebrow light">دار عطور خاصة · إدلب</p>
             <h1 className="hero-logo">
-              <img src="/logo.png" alt="بيت العطور" />
+              <img src={publicUrl("logo.png")} alt="بيت العطور" />
             </h1>
             <p className="lede">
               عطور تُركَّب على مهل، من عود معتّق وورد طائفي ومسك حرير. لكل زجاجة حضور، ولكل بشرة ذاكرة.
