@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { fromPrice, money, publicUrl, SHOP_CITY, SHOP_PHONE, totalStock, whatsappHref } from "./format";
+import { recordVisit } from "./visitors";
 import { useStore } from "./store";
 import type { Product } from "./types";
 
@@ -136,6 +137,10 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
+
+  useEffect(() => {
+    recordVisit();
+  }, []);
 
   useEffect(() => {
     setOpen(false);

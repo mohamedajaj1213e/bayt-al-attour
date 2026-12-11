@@ -4,6 +4,7 @@ import { formatDate, money, publicUrl, splitNotes, totalStock } from "./format";
 import { STAFF_LOGIN, useStore } from "./store";
 import { categories, genders, statuses, type OrderStatus, type Product } from "./types";
 import { useTitle } from "./ui";
+import { useVisitorCount } from "./visitors";
 
 function useFlash() {
   const location = useLocation();
@@ -130,6 +131,7 @@ export function Dashboard() {
   const sales = orders.filter((order) => order.status !== "ملغي").reduce((sum, order) => sum + order.total, 0);
   const fresh = orders.filter((order) => order.status === "جديد").length;
   const unread = messages.filter((message) => !message.read).length;
+  const visitors = useVisitorCount();
   const low = products.filter((product) => product.sizes.some((size) => size.stock <= 3));
   const maxStatus = Math.max(1, ...statuses.map((status) => orders.filter((order) => order.status === status).length));
   const customers = new Map<string, { name: string; phone: string; count: number; total: number }>();
@@ -163,6 +165,7 @@ export function Dashboard() {
         <Stat label="طلبات جديدة" value={String(fresh)} />
         <Stat label="العطور" value={String(products.length)} />
         <Stat label="رسائل غير مقروءة" value={String(unread)} />
+        <Stat label="الزوار" value={visitors} wide />
       </div>
       <div className="split">
         <section className="panel">
@@ -250,9 +253,9 @@ export function Dashboard() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
-    <article className="stat">
+    <article className={wide ? "stat stat-wide" : "stat"}>
       <span>{label}</span>
       <strong>{value}</strong>
     </article>
