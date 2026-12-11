@@ -1,0 +1,755 @@
+import { useState, type FormEvent } from "react";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
+import { formatDate, money, splitNotes, totalStock } from "./format";
+import { STAFF_LOGIN, useStore } from "./store";
+import { categories, genders, statuses, type OrderStatus, type Product } from "./types";
+import { useTitle } from "./ui";
+
+function useFlash() {
+  const location = useLocation();
+  const state = location.state as { flash?: string } | null;
+  return state?.flash ?? "";
+}
+
+export function AdminLogin() {
+  useTitle("دخول الموظف");
+  const { staff, login } = useStore();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  if (staff) return <Navigate to="/staff" replace />;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!login(email, password)) setError("بيانات الدخول غير صحيحة.");
+  };
+
+  return (
+    <div className="login-split">
+      <section className="login-brand">
+        <img className="login-logo" src="/logo.png" alt="بيت العطور" />
+        <p className="eyebrow light">لوحة الموظف</p>
+        <p>من هنا تُدار العطور، الطلبات، ورسائل الزوار. البيانات تبقى على هذا المتصفح.</p>
+      </section>
+      <section className="login-panel">
+        <Link to="/" className="text-link">
+          العودة للمتجر
+        </Link>
+        <h2>دخول الموظف</h2>
+        <form onSubmit={submit} className="stack">
+          <label className="field">
+            البريد
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required />
+          </label>
+          <label className="field">
+            كلمة المرور
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {error && <p className="alert">{error}</p>}
+          <button className="btn btn-dark" type="submit">
+            دخول
+          </button>
+        </form>
+        <aside className="demo-box">
+          <strong>دخول تجريبي</strong>
+          <span>{STAFF_LOGIN.email}</span>
+          <span>{STAFF_LOGIN.password}</span>
+          <button
+            type="button"
+            className="btn btn-line"
+            onClick={() => {
+              setEmail(STAFF_LOGIN.email);
+              setPassword(STAFF_LOGIN.password);
+              setError("");
+            }}
+          >
+            تعبئة البيانات
+          </button>
+        </aside>
+      </section>
+    </div>
+  );
+}
+
+export function AdminShell() {
+  const { staff, logout, orders, messages } = useStore();
+  const location = useLocation();
+  if (!staff) return <Navigate to="/staff/login" replace />;
+  const fresh = orders.filter((order) => order.status === "جديد").length;
+  const unread = messages.filter((message) => !message.read).length;
+
+  return (
+    <div className="admin-shell">
+      <aside className="admin-side">
+        <Link to="/staff" className="admin-brand">
+          <img src="/logo.png" alt="بيت العطور" />
+          <small>لوحة الموظف</small>
+        </Link>
+        <nav>
+          <NavLink to="/staff" end className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
+            النظرة العامة
+          </NavLink>
+          <NavLink to="/staff/products" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
+            العطور
+          </NavLink>
+          <NavLink to="/staff/orders" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
+            الطلبات
+            {fresh > 0 && <em>{fresh}</em>}
+          </NavLink>
+          <NavLink to="/staff/messages" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
+            الرسائل
+            {unread > 0 && <em>{unread}</em>}
+          </NavLink>
+          <a className="side-link" href="/" target="_blank" rel="noreferrer">
+            عرض المتجر
+          </a>
+        </nav>
+        <div className="side-foot">
+          <span>{staff.name}</span>
+          <button type="button" className="text-link light" onClick={logout}>
+            خروج
+          </button>
+        </div>
+      </aside>
+      <div className="admin-main" key={location.pathname}>
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+export function Dashboard() {
+  useTitle("لوحة الموظف");
+  const { products, orders, messages, staff, resetDemo } = useStore();
+  const sales = orders.filter((order) => order.status !== "ملغي").reduce((sum, order) => sum + order.total, 0);
+  const fresh = orders.filter((order) => order.status === "جديد").length;
+  const unread = messages.filter((message) => !message.read).length;
+  const low = products.filter((product) => product.sizes.some((size) => size.stock <= 3));
+  const maxStatus = Math.max(1, ...statuses.map((status) => orders.filter((order) => order.status === status).length));
+  const customers = new Map<string, { name: string; phone: string; count: number; total: number }>();
+  for (const order of orders) {
+    if (order.status === "ملغي") continue;
+    const current = customers.get(order.customer.phone) ?? {
+      name: order.customer.name,
+      phone: order.customer.phone,
+      count: 0,
+      total: 0,
+    };
+    current.count += 1;
+    current.total += order.total;
+    current.name = order.customer.name;
+    customers.set(order.customer.phone, current);
+  }
+
+  return (
+    <div className="stack">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">مرحباً {staff?.name}</p>
+          <h1>نظرة اليوم</h1>
+        </div>
+        <Link className="btn btn-dark" to="/staff/products/new">
+          عطر جديد
+        </Link>
+      </div>
+      <div className="stats">
+        <Stat label="المبيعات غير الملغاة" value={money(sales)} />
+        <Stat label="طلبات جديدة" value={String(fresh)} />
+        <Stat label="العطور" value={String(products.length)} />
+        <Stat label="رسائل غير مقروءة" value={String(unread)} />
+      </div>
+      <div className="split">
+        <section className="panel">
+          <h2>حالات الطلبات</h2>
+          <div className="bars">
+            {statuses.map((status) => {
+              const count = orders.filter((order) => order.status === status).length;
+              return (
+                <div key={status}>
+                  <span>{status}</span>
+                  <div className="bar">
+                    <i style={{ width: `${(count / maxStatus) * 100}%` }} />
+                  </div>
+                  <b>{count}</b>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <section className="panel">
+          <h2>مخزون منخفض</h2>
+          {low.length === 0 ? (
+            <p>كل الأحجام فوق ٣ قطع.</p>
+          ) : (
+            <ul className="plain-list">
+              {low.map((product) => (
+                <li key={product.id}>
+                  <Link to={`/staff/products/${product.id}`}>{product.name}</Link>
+                  <span>
+                    {product.sizes
+                      .filter((size) => size.stock <= 3)
+                      .map((size) => `${size.ml} مل: ${size.stock}`)
+                      .join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <section className="panel">
+        <div className="section-head">
+          <h2>آخر الطلبات</h2>
+          <Link to="/staff/orders" className="text-link">
+            كل الطلبات
+          </Link>
+        </div>
+        <OrdersTable orders={orders.slice(0, 5)} />
+      </section>
+      <section className="panel">
+        <h2>العملاء</h2>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الجوال</th>
+                <th>الطلبات</th>
+                <th>الإنفاق</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...customers.values()].map((customer) => (
+                <tr key={customer.phone}>
+                  <td>{customer.name}</td>
+                  <td dir="ltr">{customer.phone}</td>
+                  <td>{customer.count}</td>
+                  <td>{money(customer.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <button
+        type="button"
+        className="btn btn-line"
+        onClick={() => {
+          if (window.confirm("ستُستعاد العطور والطلبات التجريبية، وتُمسح تعديلات هذا المتصفح. المتابعة؟")) resetDemo();
+        }}
+      >
+        استعادة البيانات التجريبية
+      </button>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <article className="stat">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </article>
+  );
+}
+
+export function ProductsAdmin() {
+  useTitle("العطور");
+  const { products, deleteProduct } = useStore();
+  const flash = useFlash();
+  const [query, setQuery] = useState("");
+  const list = products.filter((product) => `${product.name} ${product.category}`.includes(query.trim()));
+
+  return (
+    <div className="stack">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">الكتالوج</p>
+          <h1>العطور</h1>
+        </div>
+        <Link className="btn btn-dark" to="/staff/products/new">
+          إضافة عطر
+        </Link>
+      </div>
+      {flash && <p className="flash">{flash}</p>}
+      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث بالاسم أو العائلة" aria-label="بحث في العطور" />
+      <div className="table-wrap panel">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>العطر</th>
+              <th>العائلة</th>
+              <th>يبدأ من</th>
+              <th>المخزون</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((product) => (
+              <tr key={product.id}>
+                <td>
+                  <span className="name-cell">
+                    <i className="swatch" style={{ background: product.accent }} />
+                    {product.name}
+                  </span>
+                </td>
+                <td>
+                  {product.category} · {product.gender}
+                </td>
+                <td>{money(Math.min(...product.sizes.map((size) => size.price)))}</td>
+                <td>{totalStock(product)}</td>
+                <td className="actions">
+                  <Link to={`/staff/products/${product.id}`}>تعديل</Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`حذف «${product.name}» من المتجر؟`)) deleteProduct(product.id);
+                    }}
+                  >
+                    حذف
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {list.length === 0 && <p>لا توجد عطور مطابقة.</p>}
+      </div>
+    </div>
+  );
+}
+
+export function ProductForm() {
+  const { id } = useParams();
+  const { products } = useStore();
+  const existing = id ? products.find((product) => product.id === id) : undefined;
+  useTitle(existing ? `تعديل ${existing.name}` : "عطر جديد");
+  if (id && !existing) {
+    return (
+      <div>
+        <h1>العطر غير موجود</h1>
+        <Link to="/staff/products">العودة للقائمة</Link>
+      </div>
+    );
+  }
+  return <ProductEditor key={id ?? "new"} initial={existing} />;
+}
+
+function ProductEditor({ initial }: { initial?: Product }) {
+  const { saveProduct, deleteProduct } = useStore();
+  const navigate = useNavigate();
+  const [name, setName] = useState(initial?.name ?? "");
+  const [subtitle, setSubtitle] = useState(initial?.subtitle ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [category, setCategory] = useState<Product["category"]>(initial?.category ?? "عود");
+  const [gender, setGender] = useState<Product["gender"]>(initial?.gender ?? "للجنسين");
+  const [top, setTop] = useState(initial?.notes.top.join("، ") ?? "");
+  const [heart, setHeart] = useState(initial?.notes.heart.join("، ") ?? "");
+  const [base, setBase] = useState(initial?.notes.base.join("، ") ?? "");
+  const [accent, setAccent] = useState(initial?.accent ?? "#8d3a4e");
+  const [image, setImage] = useState(initial?.image ?? "");
+  const [featured, setFeatured] = useState(initial?.featured ?? false);
+  const [bestseller, setBestseller] = useState(initial?.bestseller ?? false);
+  const [sizes, setSizes] = useState(initial?.sizes ?? [
+    { ml: 30, price: 0, stock: 0 },
+    { ml: 50, price: 0, stock: 0 },
+    { ml: 100, price: 0, stock: 0 },
+  ]);
+  const [error, setError] = useState("");
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const cleanSizes = sizes
+      .map((size) => ({ ml: Number(size.ml), price: Number(size.price), stock: Number(size.stock) }))
+      .filter((size) => size.ml > 0 && size.price > 0 && size.stock >= 0)
+      .sort((a, b) => a.ml - b.ml);
+    if (name.trim().length < 2) return setError("اسم العطر قصير.");
+    if (cleanSizes.length === 0) return setError("أدخل حجماً بسعر أكبر من صفر.");
+    const notes = { top: splitNotes(top), heart: splitNotes(heart), base: splitNotes(base) };
+    if (notes.top.length + notes.heart.length + notes.base.length === 0) return setError("أضف نوتة واحدة على الأقل.");
+    const product: Product = {
+      id: initial?.id ?? `p-${crypto.randomUUID().slice(0, 8)}`,
+      name: name.trim(),
+      subtitle: subtitle.trim() || name.trim(),
+      description: description.trim() || subtitle.trim() || name.trim(),
+      category,
+      gender,
+      notes,
+      sizes: cleanSizes,
+      accent,
+      image: image.trim() || undefined,
+      featured,
+      bestseller,
+      createdAt: initial?.createdAt ?? new Date().toISOString(),
+    };
+    saveProduct(product);
+    navigate("/staff/products", { state: { flash: initial ? "تم تحديث العطر." : "أُضيف العطر إلى المتجر." } });
+  };
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">{initial ? "تعديل" : "جديد"}</p>
+          <h1>{initial ? initial.name : "عطر جديد"}</h1>
+        </div>
+        <Link to="/staff/products" className="text-link">
+          رجوع
+        </Link>
+      </div>
+      <div className="panel form-grid">
+        <label className="field">
+          الاسم
+          <input value={name} onChange={(event) => setName(event.target.value)} required />
+        </label>
+        <label className="field">
+          سطر تعريفي
+          <input value={subtitle} onChange={(event) => setSubtitle(event.target.value)} />
+        </label>
+        <label className="field full">
+          الوصف
+          <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} />
+        </label>
+        <label className="field">
+          العائلة
+          <select value={category} onChange={(event) => setCategory(event.target.value as Product["category"])}>
+            {categories.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          الفئة
+          <select value={gender} onChange={(event) => setGender(event.target.value as Product["gender"])}>
+            {genders.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          القدمة
+          <input value={top} onChange={(event) => setTop(event.target.value)} placeholder="برغموت، زعفران" />
+        </label>
+        <label className="field">
+          القلب
+          <input value={heart} onChange={(event) => setHeart(event.target.value)} placeholder="ورد، عود" />
+        </label>
+        <label className="field">
+          القاعدة
+          <input value={base} onChange={(event) => setBase(event.target.value)} placeholder="مسك، عنبر" />
+        </label>
+        <label className="field">
+          لون الزجاجة
+          <input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} />
+        </label>
+        <label className="field full">
+          رابط صورة اختياري
+          <input value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://" />
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} />
+          يظهر في المختارات
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={bestseller} onChange={(event) => setBestseller(event.target.checked)} />
+          الأكثر طلباً
+        </label>
+        <div className="full sizes-edit">
+          <strong>الأحجام</strong>
+          {sizes.map((size, index) => (
+            <div className="size-row" key={index}>
+              <label className="field">
+                مل
+                <input
+                  type="number"
+                  min={1}
+                  value={size.ml}
+                  onChange={(event) => updateSize(index, { ml: Number(event.target.value) })}
+                />
+              </label>
+              <label className="field">
+                السعر
+                <input
+                  type="number"
+                  min={0}
+                  value={size.price}
+                  onChange={(event) => updateSize(index, { price: Number(event.target.value) })}
+                />
+              </label>
+              <label className="field">
+                المخزون
+                <input
+                  type="number"
+                  min={0}
+                  value={size.stock}
+                  onChange={(event) => updateSize(index, { stock: Number(event.target.value) })}
+                />
+              </label>
+              <button type="button" className="text-link" disabled={sizes.length === 1} onClick={() => setSizes(sizes.filter((_, i) => i !== index))}>
+                حذف
+              </button>
+            </div>
+          ))}
+          <button type="button" className="btn btn-line" onClick={() => setSizes([...sizes, { ml: 50, price: 0, stock: 0 }])}>
+            إضافة حجم
+          </button>
+        </div>
+      </div>
+      {error && <p className="alert">{error}</p>}
+      <div className="hero-actions">
+        <button className="btn btn-dark" type="submit">
+          حفظ العطر
+        </button>
+        {initial && (
+          <button
+            className="btn btn-line"
+            type="button"
+            onClick={() => {
+              if (!window.confirm(`حذف «${initial.name}»؟`)) return;
+              deleteProduct(initial.id);
+              navigate("/staff/products", { state: { flash: "حُذف العطر." } });
+            }}
+          >
+            حذف
+          </button>
+        )}
+      </div>
+    </form>
+  );
+
+  function updateSize(index: number, patch: Partial<Product["sizes"][number]>) {
+    setSizes((current) => current.map((size, i) => (i === index ? { ...size, ...patch } : size)));
+  }
+}
+
+export function OrdersAdmin() {
+  useTitle("الطلبات");
+  const { orders, setOrderStatus } = useStore();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<OrderStatus | "">("");
+  const list = orders.filter((order) => {
+    if (status && order.status !== status) return false;
+    const blob = `${order.number} ${order.customer.name} ${order.customer.phone}`;
+    return blob.includes(query.trim());
+  });
+
+  return (
+    <div className="stack">
+      <div>
+        <p className="eyebrow">المبيعات</p>
+        <h1>الطلبات</h1>
+      </div>
+      <div className="toolbar">
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="رقم، اسم، أو جوال" aria-label="بحث في الطلبات" />
+        <select value={status} onChange={(event) => setStatus(event.target.value as OrderStatus | "")}>
+          <option value="">كل الحالات</option>
+          {statuses.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+      <div className="panel">
+        <OrdersTable orders={list} onStatus={setOrderStatus} />
+      </div>
+    </div>
+  );
+}
+
+function OrdersTable({
+  orders,
+  onStatus,
+}: {
+  orders: ReturnType<typeof useStore>["orders"];
+  onStatus?: (id: string, status: OrderStatus) => void;
+}) {
+  if (orders.length === 0) return <p>لا توجد طلبات.</p>;
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>الطلب</th>
+            <th>العميل</th>
+            <th>الإجمالي</th>
+            <th>الحالة</th>
+            <th>التاريخ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((order) => (
+            <tr key={order.id}>
+              <td>
+                <Link to={`/staff/orders/${order.id}`}>{order.number}</Link>
+              </td>
+              <td>
+                {order.customer.name}
+                <div className="meta" dir="ltr">
+                  {order.customer.phone}
+                </div>
+              </td>
+              <td>{money(order.total)}</td>
+              <td>
+                {onStatus ? (
+                  <select value={order.status} onChange={(event) => onStatus(order.id, event.target.value as OrderStatus)} aria-label={`حالة ${order.number}`}>
+                    {statuses.map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="chip" data-s={order.status}>
+                    {order.status}
+                  </span>
+                )}
+              </td>
+              <td>{formatDate(order.createdAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function OrderAdminDetail() {
+  const { id } = useParams();
+  const { orders, setOrderStatus } = useStore();
+  const order = orders.find((item) => item.id === id);
+  useTitle(order?.number ?? "الطلب");
+  if (!order) {
+    return (
+      <div>
+        <h1>الطلب غير موجود</h1>
+        <Link to="/staff/orders">العودة</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">{formatDate(order.createdAt)}</p>
+          <h1>{order.number}</h1>
+        </div>
+        <Link to="/staff/orders" className="text-link">
+          كل الطلبات
+        </Link>
+      </div>
+      <div className="split">
+        <section className="panel">
+          <h2>الأصناف</h2>
+          {order.items.map((item) => (
+            <p key={`${item.productId}-${item.ml}`} className="sum-row">
+              <span>
+                {item.name} · {item.ml} مل × {item.qty}
+              </span>
+              <strong>{money(item.price * item.qty)}</strong>
+            </p>
+          ))}
+          <p className="sum-row">
+            <span>الشحن</span>
+            <strong>{order.shipping === 0 ? "مجاني" : money(order.shipping)}</strong>
+          </p>
+          <p className="sum-row">
+            <span>تغليف هدية</span>
+            <strong>{order.gift ? money(order.giftFee) : "بدون"}</strong>
+          </p>
+          <p className="sum-row">
+            <span>الإجمالي</span>
+            <strong>{money(order.total)}</strong>
+          </p>
+          <p className="meta">الدفع: {order.payment}</p>
+        </section>
+        <section className="panel">
+          <h2>العميل</h2>
+          <p>{order.customer.name}</p>
+          <p dir="ltr">{order.customer.phone}</p>
+          <p>
+            {order.customer.city} — {order.customer.address}
+          </p>
+          {order.customer.note && <p className="meta">ملاحظة: {order.customer.note}</p>}
+          <label className="field">
+            حالة الطلب
+            <select value={order.status} onChange={(event) => setOrderStatus(order.id, event.target.value as OrderStatus)}>
+              {statuses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+          <Link className="text-link" to={`/order/${order.number}`}>
+            صفحة العميل لهذا الطلب
+          </Link>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function MessagesAdmin() {
+  useTitle("الرسائل");
+  const { messages, markMessage, deleteMessage } = useStore();
+  const [active, setActive] = useState(messages[0]?.id ?? "");
+  const current = messages.find((message) => message.id === active) ?? messages[0];
+
+  return (
+    <div className="stack">
+      <div>
+        <p className="eyebrow">الصندوق</p>
+        <h1>رسائل الزوار</h1>
+      </div>
+      {messages.length === 0 ? (
+        <p>لا توجد رسائل.</p>
+      ) : (
+        <div className="split">
+          <div className="stack">
+            {messages.map((message) => (
+              <button
+                key={message.id}
+                type="button"
+                className={`msg${!message.read ? " unread" : ""}${current?.id === message.id ? " on" : ""}`}
+                onClick={() => {
+                  setActive(message.id);
+                  markMessage(message.id, true);
+                }}
+              >
+                <strong>{message.name}</strong>
+                <span>{message.topic}</span>
+                <small>{formatDate(message.createdAt)}</small>
+              </button>
+            ))}
+          </div>
+          {current && (
+            <article className="panel">
+              <h2>{current.topic}</h2>
+              <p>
+                {current.name} · {current.phone || "بدون جوال"} · {current.email || "بدون بريد"}
+              </p>
+              <p>{current.body}</p>
+              <div className="hero-actions">
+                <button type="button" className="btn btn-line" onClick={() => markMessage(current.id, !current.read)}>
+                  {current.read ? "تعليم كغير مقروءة" : "تعليم كمقروءة"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-line"
+                  onClick={() => {
+                    deleteMessage(current.id);
+                    setActive("");
+                  }}
+                >
+                  حذف
+                </button>
+              </div>
+            </article>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
