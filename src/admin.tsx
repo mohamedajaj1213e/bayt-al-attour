@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { formatDate, money, publicUrl, splitNotes, totalStock } from "./format";
 import { STAFF_LOGIN, useStore } from "./store";
@@ -386,6 +386,7 @@ function ProductEditor({ initial }: { initial?: Product }) {
   const [gender, setGender] = useState<Product["gender"]>(initial?.gender ?? "للجنسين");
   const [heart, setHeart] = useState(initial?.notes.heart.join("، ") ?? "");
   const [image, setImage] = useState(initial?.image ?? "");
+  const imageInput = useRef<HTMLInputElement>(null);
   const [featured, setFeatured] = useState(initial?.featured ?? false);
   const [bestseller, setBestseller] = useState(initial?.bestseller ?? false);
   const [sizes, setSizes] = useState(initial?.sizes ?? [
@@ -470,6 +471,7 @@ function ProductEditor({ initial }: { initial?: Product }) {
         <label className="field full">
           صورة العطر
           <input
+            ref={imageInput}
             type="file"
             accept="image/*"
             onChange={async (event) => {
@@ -488,7 +490,21 @@ function ProductEditor({ initial }: { initial?: Product }) {
             }}
           />
         </label>
-        {image ? <img className="image-preview full" src={image} alt="معاينة العطر" /> : null}
+        {image ? (
+          <div className="full image-preview-row">
+            <img className="image-preview" src={image} alt="معاينة العطر" />
+            <button
+              type="button"
+              className="btn btn-line"
+              onClick={() => {
+                setImage("");
+                if (imageInput.current) imageInput.current.value = "";
+              }}
+            >
+              حذف الصورة
+            </button>
+          </div>
+        ) : null}
         <label className="check-row">
           <input type="checkbox" checked={featured} onChange={(event) => setFeatured(event.target.checked)} />
           يظهر في المختارات

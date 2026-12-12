@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { cartWhatsappText, shareCartPdf, type ShareLine } from "../cartShare";
 import { GIFT_FEE, SHIPPING_FREE_FROM, money, shippingFor, whatsappHref } from "../format";
 import { useCartLines, useStore } from "../store";
-import { Bottle, Empty, Qty, useTitle } from "../ui";
+import { Empty, ProductFace, Qty, useTitle } from "../ui";
 
 export function CartPage() {
   useTitle("السلة");
@@ -65,11 +65,7 @@ export function CartPage() {
               return (
                 <article key={`${line.productId}-${line.ml}`} className={low ? "line warn" : "line"}>
                   <Link to={line.product ? `/product/${line.product.id}` : "/shop"} className="line-visual">
-                    {line.product?.image ? (
-                      <img src={line.product.image} alt="" />
-                    ) : (
-                      <Bottle accent={line.product?.accent ?? "#b8956c"} />
-                    )}
+                    <ProductFace name={line.product?.name ?? "عطر"} image={line.product?.image} />
                   </Link>
                   <div>
                     <h2>{line.product?.name ?? "منتج لم يعد متاحاً"}</h2>

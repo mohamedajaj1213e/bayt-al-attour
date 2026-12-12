@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { fromPrice, money, publicUrl, SHOP_CITY, SHOP_PHONE, totalStock, whatsappHref } from "./format";
 import { recordVisit } from "./visitors";
@@ -9,33 +9,6 @@ export function useTitle(title: string) {
   useEffect(() => {
     document.title = title === "بيت العطور" ? title : `${title} · بيت العطور`;
   }, [title]);
-}
-
-export function Bottle({
-  accent,
-  title,
-  large = false,
-}: {
-  accent: string;
-  title?: string;
-  large?: boolean;
-}) {
-  return (
-    <div className={large ? "bottle bottle-lg" : "bottle"} style={{ "--liquid": accent } as CSSProperties}>
-      <div className="cap" />
-      <div className="neck" />
-      <div className="glass">
-        <i className="shine" />
-        {title && (
-          <div className="label">
-            <small>بيت العطور</small>
-            <strong>{title}</strong>
-          </div>
-        )}
-      </div>
-      <i className="bottle-shadow" />
-    </div>
-  );
 }
 
 function Heart({ filled }: { filled: boolean }) {
@@ -60,12 +33,17 @@ function Bag() {
   );
 }
 
+export function ProductFace({ name, image }: { name: string; image?: string }) {
+  if (image) return <img src={image} alt={name} />;
+  return <span className="nameplate">{name}</span>;
+}
+
 export function ProductCard({ product }: { product: Product }) {
   const { wishlist, toggleWish } = useStore();
   const wished = wishlist.includes(product.id);
   const stock = totalStock(product);
   return (
-    <article className="pcard" style={{ "--liquid": product.accent } as CSSProperties}>
+    <article className="pcard">
       <div className={`stage ${product.image ? "has-photo" : ""}`}>
         <button
           className={wished ? "wish on" : "wish"}
@@ -79,11 +57,7 @@ export function ProductCard({ product }: { product: Product }) {
         {stock === 0 && <span className="ribbon">نفد</span>}
         {stock > 0 && product.bestseller && <span className="ribbon gold">الأكثر طلباً</span>}
         <Link to={`/product/${product.id}`} className="stage-link" aria-label={product.name}>
-          {product.image ? (
-            <img src={product.image} alt="" />
-          ) : (
-            <Bottle accent={product.accent} title={product.name} />
-          )}
+          <ProductFace name={product.name} image={product.image} />
         </Link>
       </div>
       <div className="pcard-body">
@@ -300,7 +274,6 @@ export function Layout() {
 export function Empty({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <Bottle accent="#b8956c" title="بيت العطور" />
       <h2>{title}</h2>
       <p>{text}</p>
       {action}

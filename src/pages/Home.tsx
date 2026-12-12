@@ -1,15 +1,9 @@
 import { Link } from "react-router-dom";
 import { publicUrl } from "../format";
-import { Bottle, ProductCard, useTitle } from "../ui";
+import { ProductCard, useTitle } from "../ui";
 import { useStore } from "../store";
 
 const notes = ["عود كمبودي", "ورد الطائف", "مسك حرير", "عنبر رمادي", "زعفران", "ياسمين دمشقي", "بخور المجلس", "خشب الصندل", "فانيلا"];
-
-const collections = [
-  { category: "عود", title: "أجنحة العود", text: "تركيبات ثقيلة للمجالس والمساء.", accent: "#3a2614" },
-  { category: "ورد", title: "ديوان الورد", text: "من الطائف إلى دمشق، مخمل على الجلد.", accent: "#8d3a4e" },
-  { category: "منعش", title: "نسيم النهار", text: "حمضيات وأعشاب تليق بالحر.", accent: "#1e4a40" },
-];
 
 const quotes = [
   { name: "نورة القحطاني", city: "الرياض", text: "ورد الطائف أثبت عطر أهديته، والتغليف كان قطعة لوحده." },
@@ -20,13 +14,6 @@ const quotes = [
 export function Home() {
   useTitle("بيت العطور");
   const { products } = useStore();
-  const picks = ["oud-sultan", "ward-taif", "king-night"]
-    .map((id) => products.find((product) => product.id === id))
-    .filter((product) => product !== undefined);
-  const hero = picks.length > 0 ? picks : products.slice(0, 3);
-  const spots = hero.length === 1 ? ["center"] : hero.length === 2 ? ["side", "side far"] : ["side", "center", "side far"];
-  const bestSource = products.filter((product) => product.bestseller);
-  const best = (bestSource.length > 0 ? bestSource : products).slice(0, 4);
 
   return (
     <div className="page">
@@ -34,7 +21,7 @@ export function Home() {
         <div className="hero-watermark" aria-hidden="true">
           بيت
         </div>
-        <div className="wrap hero-grid">
+        <div className="wrap">
           <div className="hero-copy">
             <p className="eyebrow light">دار عطور خاصة · إدلب</p>
             <h1 className="hero-logo">
@@ -57,15 +44,6 @@ export function Home() {
               <li>شحن خلال ٤٨ ساعة</li>
             </ul>
           </div>
-          <div className="still" aria-hidden={hero.length === 0}>
-            <div className="still-frame" />
-            {hero.map((product, index) => (
-              <Link key={product.id} to={`/product/${product.id}`} className={`still-item ${spots[index] ?? "side"}`}>
-                <Bottle accent={product.accent} title={product.name} large={index === 1} />
-                <span>{product.name}</span>
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -79,34 +57,6 @@ export function Home() {
           ))}
         </div>
       </div>
-
-      <section className="section">
-        <div className="wrap">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">المجموعات</p>
-              <h2>ثلاثة أبواب للدار</h2>
-            </div>
-          </div>
-          <div className="collection">
-            {collections.map((item) => (
-              <Link
-                key={item.category}
-                to={`/shop?category=${encodeURIComponent(item.category)}`}
-                className="collection-card"
-                style={{ background: `linear-gradient(165deg, ${item.accent}, #120e0c 72%)` }}
-              >
-                <Bottle accent={item.accent} />
-                <div>
-                  <p className="eyebrow light">{item.category}</p>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <section className="section">
         <div className="wrap">
@@ -133,18 +83,18 @@ export function Home() {
         <div className="wrap">
           <div className="section-head">
             <div>
-              <p className="eyebrow">يُطلب كثيراً</p>
-              <h2>مختارات البيت</h2>
+              <p className="eyebrow">المتجر</p>
+              <h2>العطور</h2>
             </div>
             <Link to="/shop" className="text-link">
               عرض المتجر
             </Link>
           </div>
-          {best.length === 0 ? (
+          {products.length === 0 ? (
             <p>لا توجد عطور بعد. يمكن للموظف إضافتها من لوحة التحكم.</p>
           ) : (
-            <div className="grid-products grid-4">
-              {best.map((product) => (
+            <div className="grid-products">
+              {products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
@@ -165,10 +115,7 @@ export function Home() {
               اقرأ الحكاية
             </Link>
           </div>
-          <div className="story-art">
-            <Bottle accent="#8d3a4e" title="ورد الطائف" large />
-            <blockquote>العطر ذاكرة تُرتدى.</blockquote>
-          </div>
+          <blockquote className="story-quote">العطر ذاكرة تُرتدى.</blockquote>
         </div>
       </section>
 

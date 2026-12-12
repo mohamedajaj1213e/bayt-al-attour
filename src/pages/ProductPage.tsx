@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { money } from "../format";
 import { useStore } from "../store";
-import { Bottle, ProductCard, Qty, useTitle } from "../ui";
+import { ProductCard, ProductFace, Qty, useTitle } from "../ui";
 
 export function ProductPage() {
   const { id } = useParams();
@@ -72,7 +72,7 @@ export function ProductPage() {
         </p>
         <div className="product-layout">
           <div className={`product-visual stage tall ${product.image ? "has-photo" : ""}`}>
-            {product.image ? <img src={product.image} alt={product.name} /> : <Bottle accent={product.accent} title={product.name} large />}
+            <ProductFace name={product.name} image={product.image} />
           </div>
           <div className="product-copy">
             <p className="eyebrow">
