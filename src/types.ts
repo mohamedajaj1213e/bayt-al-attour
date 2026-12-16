@@ -11,6 +11,7 @@ export type Payment = (typeof payments)[number];
 export type Size = {
   ml: number;
   price: number;
+  previousPrice?: number;
   stock: number;
 };
 

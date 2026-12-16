@@ -1,6 +1,6 @@
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
-import { SHOP_CITY, SHOP_PHONE, money, publicUrl } from "./format";
+import { BRAND, SHOP_CITY, SHOP_PHONE, money, publicUrl } from "./format";
 
 export type ShareLine = {
   name: string;
@@ -16,7 +16,7 @@ export function cartWhatsappText(lines: ShareLine[], subtotal: number, shipping:
     return `• ${line.name} — ${line.ml} مل × ${line.qty} — ${price}`;
   });
   return [
-    "مرحباً بيت العطور",
+    `مرحباً ${BRAND}`,
     `طلب من السلة — ${SHOP_CITY}`,
     "",
     ...rows,
@@ -60,7 +60,7 @@ async function receiptNode(lines: ShareLine[], subtotal: number, shipping: numbe
   ].join(";");
 
   const logo = document.createElement("img");
-  logo.src = publicUrl("logo.png");
+  logo.src = publicUrl("logo-day.png");
   logo.alt = "";
   logo.style.cssText = "width:120px;height:auto;margin-bottom:12px;";
   sheet.appendChild(logo);
@@ -72,7 +72,7 @@ async function receiptNode(lines: ShareLine[], subtotal: number, shipping: numbe
 
   const title = document.createElement("h1");
   title.style.cssText = "font-family:Amiri,serif;font-size:36px;margin:0 0 4px;";
-  title.appendChild(text("بيت العطور"));
+  title.appendChild(text(BRAND));
   const meta = document.createElement("p");
   meta.style.margin = "0 0 18px";
   meta.appendChild(text(`${SHOP_CITY} · ${SHOP_PHONE} · ${new Date().toLocaleString("ar-SY")}`));
@@ -122,11 +122,11 @@ export async function shareCartPdf(lines: ShareLine[], subtotal: number, shippin
       heightLeft -= pageHeight - margin * 2;
     }
 
-    const filename = "طلب-بيت-العطور.pdf";
+    const filename = "طلب-نخبة.pdf";
     const file = new File([pdf.output("blob")], filename, { type: "application/pdf" });
     if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "طلب بيت العطور", text: "ملف طلب السلة من بيت العطور" });
+        await navigator.share({ files: [file], title: `طلب ${BRAND}`, text: `ملف طلب السلة من ${BRAND}` });
         return "shared" as const;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return "cancelled" as const;

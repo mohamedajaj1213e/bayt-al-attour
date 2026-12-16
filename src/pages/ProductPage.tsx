@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { money } from "../format";
+import { money, previousPrice } from "../format";
 import { useStore } from "../store";
-import { ProductCard, ProductFace, Qty, useTitle } from "../ui";
+import { PricePair, ProductCard, ProductFace, Qty, useTitle } from "../ui";
 
 export function ProductPage() {
   const { id } = useParams();
@@ -81,26 +81,30 @@ export function ProductPage() {
             <h1>{product.name}</h1>
             <p className="lede dark">{product.subtitle}</p>
             <p>{product.description}</p>
-            <p className="price big">{money(size.price)}</p>
+            <PricePair big price={size.price} previous={size.previousPrice} />
             <p className="meta">تركيز عالٍ · Extrait · {size.stock > 0 ? `متوفر ${size.stock}` : "نفدت هذه العبوة"}</p>
             <div className="sizes">
-              {product.sizes.map((item) => (
-                <button
-                  key={item.ml}
-                  type="button"
-                  className={item.ml === size.ml ? "size on" : "size"}
-                  onClick={() => {
-                    setMl(item.ml);
-                    setQty(1);
-                    setNote("");
-                  }}
-                  disabled={item.stock === 0}
-                >
-                  <strong>{item.ml} مل</strong>
-                  <span>{money(item.price)}</span>
-                  <small>{item.stock > 0 ? `متوفر ${item.stock}` : "نفد"}</small>
-                </button>
-              ))}
+              {product.sizes.map((item) => {
+                const was = previousPrice(item.price, item.previousPrice);
+                return (
+                  <button
+                    key={item.ml}
+                    type="button"
+                    className={item.ml === size.ml ? "size on" : "size"}
+                    onClick={() => {
+                      setMl(item.ml);
+                      setQty(1);
+                      setNote("");
+                    }}
+                    disabled={item.stock === 0}
+                  >
+                    <strong>{item.ml} مل</strong>
+                    {was ? <s className="price-was">{money(was)}</s> : null}
+                    <span>{money(item.price)}</span>
+                    <small>{item.stock > 0 ? `متوفر ${item.stock}` : "نفد"}</small>
+                  </button>
+                );
+              })}
             </div>
             <div className="buy-row">
               <Qty value={qty} max={Math.max(size.stock, 1)} onChange={setQty} />

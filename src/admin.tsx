@@ -1,8 +1,9 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
-import { formatDate, money, publicUrl, splitNotes, totalStock } from "./format";
+import { displaySize, formatDate, money, previousPrice, splitNotes, totalStock } from "./format";
 import { STAFF_LOGIN, useStore } from "./store";
-import { categories, genders, statuses, type OrderStatus, type Product } from "./types";
+import { categories, genders, statuses, type OrderStatus, type Product, type Size } from "./types";
+import { Logo } from "./theme";
 import { useTitle } from "./ui";
 import { useVisitorCount } from "./visitors";
 
@@ -28,7 +29,7 @@ export function AdminLogin() {
   return (
     <div className="login-split">
       <section className="login-brand">
-        <img className="login-logo" src={publicUrl("logo.png")} alt="بيت العطور" />
+        <Logo className="login-logo" variant="night" />
         <p className="eyebrow light">لوحة الموظف</p>
         <p>من هنا تُدار العطور، الطلبات، ورسائل الزوار. البيانات تبقى على هذا المتصفح.</p>
       </section>
@@ -89,7 +90,7 @@ export function AdminShell() {
     <div className="admin-shell">
       <aside className="admin-side">
         <Link to="/staff" className="admin-brand">
-          <img src={publicUrl("logo.png")} alt="بيت العطور" />
+          <Logo variant="night" />
           <small>لوحة الموظف</small>
         </Link>
         <nav>
@@ -262,6 +263,17 @@ function Stat({ label, value, wide = false }: { label: string; value: string; wi
   );
 }
 
+function PriceCell({ product }: { product: Product }) {
+  const offer = displaySize(product);
+  const was = previousPrice(offer.price, offer.previousPrice);
+  return (
+    <span className="price-pair">
+      {was ? <s className="price-was">{money(was)}</s> : null}
+      <strong>{money(offer.price)}</strong>
+    </span>
+  );
+}
+
 export function ProductsAdmin() {
   useTitle("العطور");
   const { products, deleteProduct } = useStore();
@@ -309,7 +321,9 @@ export function ProductsAdmin() {
                 <td>
                   {product.category} · {product.gender}
                 </td>
-                <td>{money(Math.min(...product.sizes.map((size) => size.price)))}</td>
+                <td>
+                  <PriceCell product={product} />
+                </td>
                 <td>{totalStock(product)}</td>
                 <td className="actions">
                   <Link to={`/staff/products/${product.id}`}>تعديل</Link>
@@ -389,17 +403,28 @@ function ProductEditor({ initial }: { initial?: Product }) {
   const imageInput = useRef<HTMLInputElement>(null);
   const [featured, setFeatured] = useState(initial?.featured ?? false);
   const [bestseller, setBestseller] = useState(initial?.bestseller ?? false);
-  const [sizes, setSizes] = useState(initial?.sizes ?? [
-    { ml: 30, price: 0, stock: 0 },
-    { ml: 50, price: 0, stock: 0 },
-    { ml: 100, price: 0, stock: 0 },
-  ]);
+  const [sizes, setSizes] = useState<Size[]>(
+    initial?.sizes ?? [
+      { ml: 30, price: 0, stock: 0 },
+      { ml: 50, price: 0, stock: 0 },
+      { ml: 100, price: 0, stock: 0 },
+    ],
+  );
   const [error, setError] = useState("");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const cleanSizes = sizes
-      .map((size) => ({ ml: Number(size.ml), price: Number(size.price), stock: Number(size.stock) }))
+      .map((size) => {
+        const price = Number(size.price);
+        const previous = Number(size.previousPrice);
+        return {
+          ml: Number(size.ml),
+          price,
+          stock: Number(size.stock),
+          ...(previous > price ? { previousPrice: previous } : {}),
+        };
+      })
       .filter((size) => size.ml > 0 && size.price > 0 && size.stock >= 0)
       .sort((a, b) => a.ml - b.ml);
     if (name.trim().length < 2) return setError("اسم العطر قصير.");
@@ -527,7 +552,21 @@ function ProductEditor({ initial }: { initial?: Product }) {
                 />
               </label>
               <label className="field">
-                السعر
+                السعر السابق
+                <input
+                  type="number"
+                  min={0}
+                  value={size.previousPrice ?? ""}
+                  placeholder="اختياري"
+                  onChange={(event) =>
+                    updateSize(index, {
+                      previousPrice: event.target.value === "" ? undefined : Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label className="field">
+                السعر الحالي
                 <input
                   type="number"
                   min={0}
@@ -549,7 +588,7 @@ function ProductEditor({ initial }: { initial?: Product }) {
               </button>
             </div>
           ))}
-          <button type="button" className="btn btn-line" onClick={() => setSizes([...sizes, { ml: 50, price: 0, stock: 0 }])}>
+          <button type="button" className="btn btn-line" onClick={() => setSizes([...sizes, { ml: 50, price: 0, previousPrice: undefined, stock: 0 }])}>
             إضافة حجم
           </button>
         </div>

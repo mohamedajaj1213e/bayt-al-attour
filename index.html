@@ -3,13 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>بيت العطور</title>
+    <title>نُخبة</title>
     <meta
       name="description"
-      content="بيت العطور — دار عطور عربية. تسوق العود والورد والمسك، وتتبع طلبك، ويدير الموظف المتجر من لوحة التحكم."
+      content="نُخبة — عطور وساعات. تسوق العود والورد والمسك، وتتبع طلبك، ويدير الموظف المتجر من لوحة التحكم."
     />
-    <meta name="theme-color" content="#14110e" />
-    <link rel="icon" href="%BASE_URL%logo.png" type="image/png" />
+    <meta name="theme-color" content="#f7f2ec" />
+    <link rel="icon" href="%BASE_URL%logo-day.png" type="image/png" />
+    <script>
+      try {
+        var saved = localStorage.getItem("nokhba-theme");
+        var theme = saved === "day" || saved === "night" ? saved : (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { publicUrl, whatsappHref } from "../format";
+import { BRAND, whatsappHref } from "../format";
+import { Logo } from "../theme";
 import { ProductCard, useTitle } from "../ui";
 import { useStore } from "../store";
 
@@ -13,7 +14,7 @@ const chips = [
 ];
 
 export function Home() {
-  useTitle("بيت العطور");
+  useTitle(BRAND);
   const { products } = useStore();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -27,9 +28,8 @@ export function Home() {
   return (
     <div className="page">
       <section className="store-head">
-        <div className="store-banner" />
-        <img className="store-logo" src={publicUrl("logo.png")} alt="بيت العطور" />
-        <p className="store-line">بيت العطور · إدلب</p>
+        <Logo className="store-logo" />
+        <p className="store-line">{BRAND} · للذوق الرفيع</p>
         <a className="store-wa" href={whatsappHref()} target="_blank" rel="noreferrer" aria-label="واتساب">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path

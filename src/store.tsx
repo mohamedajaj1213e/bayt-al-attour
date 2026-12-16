@@ -43,6 +43,26 @@ function validProduct(product: Product) {
   );
 }
 
+function withPreviousPrices(products: Product[]) {
+  if (localStorage.getItem("bayt-price-offer-v1")) return products;
+  localStorage.setItem("bayt-price-offer-v1", "1");
+  return products.map((product) => {
+    const seed = seedProducts.find((item) => item.id === product.id);
+    if (!seed) return product;
+    let changed = false;
+    const sizes = product.sizes.map((size) => {
+      if (size.previousPrice && size.previousPrice > size.price) return size;
+      const match = seed.sizes.find(
+        (item) => item.ml === size.ml && item.price === size.price && item.previousPrice && item.previousPrice > size.price,
+      );
+      if (!match?.previousPrice) return size;
+      changed = true;
+      return { ...size, previousPrice: match.previousPrice };
+    });
+    return changed ? { ...product, sizes } : product;
+  });
+}
+
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
@@ -50,7 +70,7 @@ function load(): State {
     const data = JSON.parse(raw) as Partial<State>;
     if (!Array.isArray(data.products) || !data.products.every(validProduct)) return initial;
     return {
-      products: data.products,
+      products: withPreviousPrices(data.products),
       orders: Array.isArray(data.orders) ? data.orders : [],
       messages: Array.isArray(data.messages) ? data.messages : [],
       cart: Array.isArray(data.cart) ? data.cart : [],

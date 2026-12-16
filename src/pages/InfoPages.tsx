@@ -22,7 +22,7 @@ export function Watches() {
             <path d="M60 80 V52" stroke="#14110e" strokeWidth="2.4" strokeLinecap="round" />
             <path d="M60 80 L78 92" stroke="#8a6232" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
-          <p className="eyebrow">بيت العطور</p>
+          <p className="eyebrow">نُخبة</p>
           <h1>قسم الساعات</h1>
           <p className="soon-line">قيد التطوير مستقبلاً</p>
           <p className="muted">نجهّز مجموعة ساعات تليق بالدار. هذا القسم سيُفتح لاحقاً، والعطور متاحة الآن.</p>
@@ -41,7 +41,7 @@ export function About() {
         <p className="eyebrow">الدار</p>
         <h1>بيت يُشم قبل أن يُروى</h1>
         <p className="lede dark">
-          بدأت بيت العطور من فكرة بسيطة: أن يكون للعطر العربي بيت واضح، لا رف مزدحم. نختار المادة، نهدّئ التركيبة، ثم نضعها في زجاجة تُهدى.
+          بدأت نُخبة من فكرة بسيطة: عطور وساعات في مكان واحد، بلا رف مزدحم. نختار المادة، نهدّئ التركيبة، ثم نضعها في زجاجة تُهدى.
         </p>
         <p>
           نعمل من إدلب. العود والمسك والورد ليست موضة عندنا، بل أصل القائمة. وإلى جانبها عطور أنهاريّة لمن يريد خفة بلا ضجيج.
@@ -92,7 +92,7 @@ export function Contact() {
       setSent(false);
       return;
     }
-    const text = `مرحباً بيت العطور\nالاسم: ${cleanName}\nالرسالة: ${cleanBody}`;
+    const text = `مرحباً نُخبة\nالاسم: ${cleanName}\nالرسالة: ${cleanBody}`;
     addMessage({ name: cleanName, phone: SHOP_PHONE, email: "", topic: "واتساب", body: cleanBody });
     const url = whatsappHref(text);
     const opened = window.open(url, "_blank", "noopener,noreferrer");
@@ -251,7 +251,7 @@ export function OrderSuccess() {
           {order.customer.note && <p className="meta">ملاحظة: {order.customer.note}</p>}
           {order.payment === "تحويل بنكي" && order.status !== "ملغي" && (
             <p className="flash">
-              حساب تجريبي: بيت العطور · SA00 0000 0000 0000 0000. أرسل الإيصال من صفحة تواصل واذكر {order.number}.
+              حساب تجريبي: نُخبة · SA00 0000 0000 0000 0000. أرسل الإيصال من صفحة تواصل واذكر {order.number}.
             </p>
           )}
         </div>

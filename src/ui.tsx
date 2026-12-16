@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { fromPrice, money, publicUrl, SHOP_PHONE, totalStock, whatsappHref } from "./format";
+import { BRAND, displaySize, money, previousPrice, SHOP_PHONE, totalStock, whatsappHref } from "./format";
+import { Logo, useTheme } from "./theme";
 import { recordVisit } from "./visitors";
 import { useStore } from "./store";
 import type { Product } from "./types";
 
 export function useTitle(title: string) {
   useEffect(() => {
-    document.title = title === "بيت العطور" ? title : `${title} · بيت العطور`;
+    document.title = title === BRAND ? title : `${title} · ${BRAND}`;
   }, [title]);
 }
 
@@ -33,6 +34,40 @@ function Bag() {
   );
 }
 
+export function PricePair({
+  price,
+  previous,
+  big = false,
+}: {
+  price: number;
+  previous?: number;
+  big?: boolean;
+}) {
+  const was = previousPrice(price, previous);
+  if (!big) {
+    return (
+      <span className="price-pair">
+        {was ? <s className="price-was">{money(was)}</s> : null}
+        <strong className="price">{money(price)}</strong>
+      </span>
+    );
+  }
+  return (
+    <span className="price-pair big">
+      {was ? (
+        <span className="price-line">
+          <span className="price-label">السعر السابق</span>
+          <s className="price-was">{money(was)}</s>
+        </span>
+      ) : null}
+      <span className="price-line">
+        {was ? <span className="price-label">السعر الحالي</span> : null}
+        <strong className="price big">{money(price)}</strong>
+      </span>
+    </span>
+  );
+}
+
 export function ProductFace({ name, image }: { name: string; image?: string }) {
   if (image) return <img src={image} alt={name} />;
   return <span className="nameplate">{name}</span>;
@@ -42,6 +77,7 @@ export function ProductCard({ product }: { product: Product }) {
   const { wishlist, toggleWish } = useStore();
   const wished = wishlist.includes(product.id);
   const stock = totalStock(product);
+  const offer = displaySize(product);
   return (
     <article className="pcard">
       <div className={`stage ${product.image ? "has-photo" : ""}`}>
@@ -72,7 +108,7 @@ export function ProductCard({ product }: { product: Product }) {
               <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </Link>
-          <strong className="price">{money(fromPrice(product))}</strong>
+          <PricePair price={offer.price} previous={offer.previousPrice} />
         </div>
       </div>
     </article>
@@ -104,8 +140,27 @@ export function Qty({
 function Brand() {
   return (
     <Link to="/" className="brand">
-      <img src={publicUrl("logo.png")} alt="بيت العطور" />
+      <Logo />
     </Link>
+  );
+}
+
+function ThemeButton() {
+  const { theme, toggle } = useTheme();
+  const night = theme === "night";
+  return (
+    <button className="icon-btn" type="button" onClick={toggle} aria-label={night ? "الوضع النهاري" : "الوضع الليلي"}>
+      {night ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M16 3a8 8 0 1 0 5 13 7 7 0 0 1-5-13z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        </svg>
+      )}
+    </button>
   );
 }
 
@@ -188,6 +243,7 @@ export function Layout() {
                 aria-label="بحث"
               />
             </form>
+            <ThemeButton />
             <Link to="/wishlist" className="icon-btn" aria-label="المفضلة">
               <Heart filled={false} />
               {wishlist.length > 0 && <span className="badge">{wishlist.length}</span>}
@@ -241,7 +297,7 @@ export function Layout() {
       <footer className="site-footer">
         <div className="wrap foot-bottom">
           <strong>توصيل في إدلب وحلب</strong>
-          <span>© {new Date().getFullYear()} بيت العطور</span>
+          <span>© {new Date().getFullYear()} {BRAND}</span>
           <a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
           <a href={whatsappHref()} target="_blank" rel="noreferrer">واتساب</a>
         </div>

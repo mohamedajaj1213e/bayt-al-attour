@@ -7,6 +7,7 @@ export function publicUrl(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
 }
 
+export const BRAND = "نُخبة";
 export const SHOP_CITY = "إدلب";
 export const SHOP_PHONE = "0997836973";
 export const WHATSAPP_NUMBER = "963997836973";
@@ -34,8 +35,16 @@ export function formatDate(iso: string) {
   }).format(date);
 }
 
+export function displaySize(product: Product) {
+  return product.sizes.reduce((best, size) => (size.price < best.price ? size : best));
+}
+
 export function fromPrice(product: Product) {
-  return Math.min(...product.sizes.map((size) => size.price));
+  return displaySize(product).price;
+}
+
+export function previousPrice(price: number, previous?: number) {
+  return previous && previous > price ? previous : undefined;
 }
 
 export function signaturePrice(product: Product) {
