@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { fromPrice, money, publicUrl, SHOP_CITY, SHOP_PHONE, totalStock, whatsappHref } from "./format";
+import { fromPrice, money, publicUrl, SHOP_PHONE, totalStock, whatsappHref } from "./format";
 import { recordVisit } from "./visitors";
 import { useStore } from "./store";
 import type { Product } from "./types";
@@ -55,20 +55,25 @@ export function ProductCard({ product }: { product: Product }) {
           <Heart filled={wished} />
         </button>
         {stock === 0 && <span className="ribbon">نفد</span>}
-        {stock > 0 && product.bestseller && <span className="ribbon gold">الأكثر طلباً</span>}
         <Link to={`/product/${product.id}`} className="stage-link" aria-label={product.name}>
           <ProductFace name={product.name} image={product.image} />
         </Link>
       </div>
       <div className="pcard-body">
-        <p className="meta">
-          {product.category} · {product.gender}
-        </p>
-        <h3>
-          <Link to={`/product/${product.id}`}>{product.name}</Link>
-        </h3>
-        <p className="sub">{product.subtitle}</p>
-        <p className="price">يبدأ من {money(fromPrice(product))}</p>
+        <div className="pcard-row">
+          <h3>
+            <Link to={`/product/${product.id}`}>{product.name}</Link>
+          </h3>
+          <span className="meta">{product.gender}</span>
+        </div>
+        <div className="pcard-foot">
+          <Link className="pcard-go" to={`/product/${product.id}`} aria-label={`عرض ${product.name}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </Link>
+          <strong className="price">{money(fromPrice(product))}</strong>
+        </div>
       </div>
     </article>
   );
@@ -140,7 +145,6 @@ export function Layout() {
         تخطي إلى المحتوى
       </a>
       <header className="site-header">
-        <div className="announce">توصيل داخل إدلب · تغليف هدية متاح · ثبات يدوم</div>
         <div className="nav wrap">
           <button
             className="icon-btn menu-btn"
@@ -235,36 +239,11 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <div className="wrap foot-grid">
-          <div>
-            <Brand />
-            <p className="foot-lead">دار عطور عربية. نركّب على مهل، ونغلّف بما يليق بالهدية.</p>
-          </div>
-          <div>
-            <h2>التسوق</h2>
-            <Link to="/shop">العطور</Link>
-            <Link to="/watches">الساعات</Link>
-            <Link to="/wishlist">المفضلة</Link>
-            <Link to="/cart">السلة</Link>
-          </div>
-          <div>
-            <h2>الخدمة</h2>
-            <Link to="/track">تتبع الطلب</Link>
-            <Link to="/contact">تواصل معنا</Link>
-            <Link to="/about">قصة الدار</Link>
-            <Link to="/staff">دخول الموظف</Link>
-          </div>
-          <div>
-            <h2>الدار</h2>
-            <p>{SHOP_CITY}</p>
-            <p>السبت – الخميس · ٤ عصراً – ١٠ مساءً</p>
-            <a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
-            <a href={whatsappHref()} target="_blank" rel="noreferrer">واتساب</a>
-          </div>
-        </div>
         <div className="wrap foot-bottom">
+          <strong>توصيل في إدلب وحلب</strong>
           <span>© {new Date().getFullYear()} بيت العطور</span>
-          <span>نسخة عرض — الطلبات تُحفظ في لوحة الموظف على هذا الجهاز</span>
+          <a href={`tel:${SHOP_PHONE}`} dir="ltr">{SHOP_PHONE}</a>
+          <a href={whatsappHref()} target="_blank" rel="noreferrer">واتساب</a>
         </div>
       </footer>
     </>

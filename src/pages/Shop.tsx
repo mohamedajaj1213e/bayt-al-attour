@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fromPrice, signaturePrice } from "../format";
 import { useStore } from "../store";
-import { categories, genders } from "../types";
+import { genders } from "../types";
 import { ProductCard, useTitle } from "../ui";
 
 export function Shop() {
@@ -63,86 +63,55 @@ export function Shop() {
     return sorted;
   }, [products, q, category, gender, price, sort]);
 
+  const genderLabel: Record<string, string> = { رجالي: "العطور الرجالية", نسائي: "العطور النسائية", للجنسين: "للجنسين" };
+
   return (
-    <div className="page section">
+    <div className="page section tight">
       <div className="wrap">
-        <p className="eyebrow">المجموعة</p>
-        <h1>{q ? `نتائج «${q}»` : "متجر بيت العطور"}</h1>
-        <p className="intro">اختر العائلة أو المزاج. الأسعار المعروضة في التصفية تعتمد على حجم ٥٠ مل.</p>
-        <div className="shop-layout">
-          <aside className="filters">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                set("q", draft.trim());
-              }}
+        <h1>{q ? `نتائج «${q}»` : "المنتجات"}</h1>
+        <form
+          className="store-search shop-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            set("q", draft.trim());
+          }}
+        >
+          <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="ابحث عن منتج" aria-label="بحث" />
+          <button type="submit" aria-label="بحث">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M16 16l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </form>
+        <div className="chips">
+          <button type="button" className={!gender ? "chip-link on" : "chip-link"} onClick={() => set("gender", "")}>
+            كل المنتجات
+          </button>
+          {genders.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={gender === item ? "chip-link on" : "chip-link"}
+              onClick={() => set("gender", gender === item ? "" : item)}
             >
-              <label className="field">
-                بحث
-                <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="اسم أو نوتة" />
-              </label>
-            </form>
-            <label className="field">
-              العائلة
-              <select value={category} onChange={(event) => set("category", event.target.value)}>
-                <option value="">الكل</option>
-                {categories.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              الفئة
-              <select value={gender} onChange={(event) => set("gender", event.target.value)}>
-                <option value="">الكل</option>
-                {genders.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              سعر ٥٠ مل
-              <select value={price} onChange={(event) => set("price", event.target.value)}>
-                <option value="">الكل</option>
-                <option value="under300">أقل من ٣٠٠</option>
-                <option value="mid">٣٠٠ – ٥٠٠</option>
-                <option value="over500">فوق ٥٠٠</option>
-              </select>
-            </label>
-            {(q || category || gender || price) && (
-              <button type="button" className="btn btn-line" onClick={() => setParams(new URLSearchParams())}>
-                مسح التصفية
-              </button>
-            )}
-          </aside>
-          <div>
-            <div className="toolbar">
-              <span>{list.length} عطر</span>
-              <label>
-                الترتيب
-                <select value={sort} onChange={(event) => set("sort", event.target.value === "featured" ? "" : event.target.value)}>
-                  <option value="featured">المختارة</option>
-                  <option value="new">الأحدث</option>
-                  <option value="price-asc">السعر: الأقل</option>
-                  <option value="price-desc">السعر: الأعلى</option>
-                  <option value="name">الاسم</option>
-                </select>
-              </label>
-            </div>
-            {list.length === 0 ? (
-              <div className="empty slim">
-                <h2>لا يوجد عطر بهذه المواصفات</h2>
-                <p>جرّب عائلة أخرى أو امسح البحث.</p>
-              </div>
-            ) : (
-              <div className="grid-products">
-                {list.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-          </div>
+              {genderLabel[item]}
+            </button>
+          ))}
         </div>
+        <p className="meta">{list.length} عطر</p>
+        {list.length === 0 ? (
+          <div className="empty slim">
+            <h2>لا يوجد عطر بهذه المواصفات</h2>
+            <p>جرّب فئة أخرى أو امسح البحث.</p>
+          </div>
+        ) : (
+          <div className="grid-products">
+            {list.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
