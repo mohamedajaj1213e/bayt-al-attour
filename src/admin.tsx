@@ -441,6 +441,17 @@ export function ProductForm() {
   return <ProductEditor key={id ?? "new"} initial={existing} />;
 }
 
+function plainDigits(value: string) {
+  const arabic = "٠١٢٣٤٥٦٧٨٩";
+  const persian = "۰۱۲۳۴۵۶۷۸۹";
+  return value
+    .replace(/[٠-٩۰-۹]/g, (char) => {
+      const index = arabic.indexOf(char);
+      return String(index >= 0 ? index : persian.indexOf(char));
+    })
+    .replace(/\D/g, "");
+}
+
 function readProductImage(file: File) {
   return new Promise<string>((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -624,42 +635,50 @@ function ProductEditor({ initial }: { initial?: Product }) {
               <label className="field">
                 مل
                 <input
-                  type="number"
-                  min={1}
-                  value={size.ml}
-                  onChange={(event) => updateSize(index, { ml: Number(event.target.value) })}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={size.ml ? String(size.ml) : ""}
+                  onChange={(event) => {
+                    const raw = plainDigits(event.target.value);
+                    updateSize(index, { ml: raw ? Number(raw) : 0 });
+                  }}
                 />
               </label>
               <label className="field">
                 السعر السابق
                 <input
-                  type="number"
-                  min={0}
-                  value={size.previousPrice ?? ""}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={size.previousPrice ? String(size.previousPrice) : ""}
                   placeholder="اختياري"
-                  onChange={(event) =>
-                    updateSize(index, {
-                      previousPrice: event.target.value === "" ? undefined : Number(event.target.value),
-                    })
-                  }
+                  onChange={(event) => {
+                    const raw = plainDigits(event.target.value);
+                    updateSize(index, { previousPrice: raw ? Number(raw) : undefined });
+                  }}
                 />
               </label>
               <label className="field">
                 السعر الحالي
                 <input
-                  type="number"
-                  min={0}
-                  value={size.price}
-                  onChange={(event) => updateSize(index, { price: Number(event.target.value) })}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={size.price ? String(size.price) : ""}
+                  onChange={(event) => {
+                    const raw = plainDigits(event.target.value);
+                    updateSize(index, { price: raw ? Number(raw) : 0 });
+                  }}
                 />
               </label>
               <label className="field">
                 المخزون
                 <input
-                  type="number"
-                  min={0}
-                  value={size.stock}
-                  onChange={(event) => updateSize(index, { stock: Number(event.target.value) })}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={size.stock ? String(size.stock) : ""}
+                  onChange={(event) => {
+                    const raw = plainDigits(event.target.value);
+                    updateSize(index, { stock: raw ? Number(raw) : 0 });
+                  }}
                 />
               </label>
               <button type="button" className="text-link" disabled={sizes.length === 1} onClick={() => setSizes(sizes.filter((_, i) => i !== index))}>
