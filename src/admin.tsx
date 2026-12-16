@@ -80,7 +80,7 @@ export function AdminLogin() {
 }
 
 export function AdminShell() {
-  const { staff, logout, orders, messages } = useStore();
+  const { staff, logout, orders, messages, catalogNote } = useStore();
   const location = useLocation();
   if (!staff) return <Navigate to="/staff/login" replace />;
   const fresh = orders.filter((order) => order.status === "جديد").length;
@@ -93,6 +93,9 @@ export function AdminShell() {
           <Logo variant="night" />
           <small>لوحة الموظف</small>
         </Link>
+        <p className="side-sync">
+          {catalogNote === "error" ? "تعذرت مزامنة المنتجات مع الجوال." : "المنتجات تظهر في كل الأجهزة."}
+        </p>
         <nav>
           <NavLink to="/staff" end className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
             النظرة العامة

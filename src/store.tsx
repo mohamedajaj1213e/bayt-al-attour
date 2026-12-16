@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { fetchCatalog, pushCatalog } from "./catalogSync";
 import { seedMessages, seedOrders, seedProducts } from "./data";
 import { GIFT_FEE, shippingFor } from "./format";
 import type { CartItem, Message, Order, OrderInput, Product, StaffSession, WatchPhoto } from "./types";
@@ -69,6 +70,75 @@ function validWatch(item: WatchPhoto) {
   return Boolean(item && item.id && typeof item.image === "string" && item.image.startsWith("data:image"));
 }
 
+function isCustomCatalog(products: Product[], watches: WatchPhoto[]) {
+  if (watches.length > 0) return true;
+  if (products.length !== seedProducts.length) return true;
+  return products.some((product) => {
+    const seed = seedProducts.find((item) => item.id === product.id);
+    if (!seed || product.image || product.name !== seed.name) return true;
+    if (product.sizes.length !== seed.sizes.length) return true;
+    return product.sizes.some((size, index) => {
+      const original = seed.sizes[index];
+      return size.ml !== original.ml || size.price !== original.price || size.stock !== original.stock;
+    });
+  });
+}
+
+function sharedCatalog(products: Product[], watches: WatchPhoto[]) {
+  return {
+    products: products.filter(validProduct),
+    watches: watches.filter(validWatch).slice(0, 12),
+  };
+}
+
+const SYNC_KEY = "bayt-catalog-sync";
+
+function catalogHash(products: Product[], watches: WatchPhoto[]) {
+  const shared = sharedCatalog(products, watches);
+  const text = JSON.stringify({
+    products: shared.products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      subtitle: product.subtitle,
+      description: product.description,
+      category: product.category,
+      gender: product.gender,
+      notes: product.notes,
+      sizes: product.sizes,
+      featured: product.featured,
+      bestseller: product.bestseller,
+      image: product.image ? `${product.image.length}:${product.image.slice(30, 90)}` : "",
+    })),
+    watches: shared.watches.map((photo) => ({
+      id: photo.id,
+      image: `${photo.image.length}:${photo.image.slice(30, 90)}`,
+    })),
+  });
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) hash = (Math.imul(31, hash) + text.charCodeAt(index)) | 0;
+  return String(hash);
+}
+
+function readSync(): { revision: number; hash: string } | null {
+  try {
+    const raw = localStorage.getItem(SYNC_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as { revision?: unknown; hash?: unknown };
+    if (typeof data.revision !== "number" || typeof data.hash !== "string") return null;
+    return { revision: data.revision, hash: data.hash };
+  } catch {
+    return null;
+  }
+}
+
+function writeSync(revision: number, products: Product[], watches: WatchPhoto[]) {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ revision, hash: catalogHash(products, watches) }));
+  } catch {
+    /* النسخة المحلية تبقى حتى لو امتلأت مساحة المتصفح */
+  }
+}
+
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
@@ -113,14 +183,50 @@ type StoreApi = State & {
   addWatchPhotos: (images: string[]) => "ok" | "limit";
   deleteWatchPhoto: (id: string) => void;
   resetDemo: () => void;
+  catalogNote: "" | "live" | "error";
 };
 
 const Ctx = createContext<StoreApi | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogNote, setCatalogNote] = useState<"" | "live" | "error">("");
   const stateRef = useRef(state);
   stateRef.current = state;
+  const seenRevision = useRef(0);
+  const suppressPush = useRef(false);
+  const canPush = useRef(false);
+  const dirty = useRef(false);
+
+  const applyRemote = (products: Product[], watches: WatchPhoto[]) => {
+    const nextProducts = withPreviousPrices(products.filter(validProduct));
+    const nextWatches = watches.filter(validWatch);
+    if (nextProducts.length !== products.filter(validProduct).length) return null;
+    if (products.filter(validProduct).length !== products.length) return null;
+    suppressPush.current = true;
+    setState((current) => ({
+      ...current,
+      products: nextProducts,
+      watches: nextWatches,
+    }));
+    return { products: nextProducts, watches: nextWatches };
+  };
+
+  const publish = async (products: Product[], watches: WatchPhoto[]) => {
+    const snapshot = sharedCatalog(products, watches);
+    const saved = await pushCatalog(snapshot.products, snapshot.watches);
+    seenRevision.current = saved.revision;
+    writeSync(saved.revision, snapshot.products, snapshot.watches);
+    const same = catalogHash(stateRef.current.products, stateRef.current.watches) === catalogHash(snapshot.products, snapshot.watches);
+    if (same) {
+      dirty.current = false;
+      suppressPush.current = true;
+    } else {
+      dirty.current = true;
+    }
+    return saved;
+  };
 
   useEffect(() => {
     try {
@@ -129,6 +235,120 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* الصور الكبيرة قد تتجاوز سعة المتصفح */
     }
   }, [state]);
+
+  useEffect(() => {
+    let cancel = false;
+    const pull = async () => {
+      const remote = await fetchCatalog();
+      if (cancel) return;
+      canPush.current = true;
+      const local = stateRef.current;
+      const mark = readSync();
+      const unpublished = dirty.current || (mark !== null && mark.hash !== catalogHash(local.products, local.watches));
+      const localCustom = isCustomCatalog(local.products, local.watches);
+      const remoteCustom = remote.revision > 0 && isCustomCatalog(remote.products, remote.watches);
+      const remoteIds = new Set(remote.products.map((product) => product.id));
+      const remoteWatchIds = new Set(remote.watches.map((photo) => photo.id));
+      const localExtras =
+        local.products.some((product) => !remoteIds.has(product.id)) ||
+        local.watches.some((photo) => !remoteWatchIds.has(photo.id));
+
+      if (unpublished && (localCustom || dirty.current)) {
+        await publish(local.products, local.watches);
+      } else if (remoteCustom && localCustom && localExtras) {
+        const mergedProducts = [
+          ...remote.products.filter(validProduct),
+          ...local.products.filter((product) => validProduct(product) && !remoteIds.has(product.id)),
+        ];
+        const mergedWatches = [
+          ...remote.watches.filter(validWatch),
+          ...local.watches.filter((photo) => validWatch(photo) && !remoteWatchIds.has(photo.id)),
+        ].slice(0, 12);
+        const applied = applyRemote(mergedProducts, mergedWatches);
+        if (applied) await publish(applied.products, applied.watches);
+      } else if (remoteCustom && !dirty.current) {
+        const applied = applyRemote(remote.products, remote.watches);
+        if (applied) {
+          seenRevision.current = remote.revision;
+          writeSync(remote.revision, applied.products, applied.watches);
+        }
+      } else if (localCustom) {
+        await publish(local.products, local.watches);
+      } else {
+        seenRevision.current = remote.revision;
+        suppressPush.current = true;
+        if (!mark) writeSync(remote.revision, local.products, local.watches);
+      }
+      if (!cancel) setCatalogNote("live");
+    };
+    void pull()
+      .catch(() => {
+        if (!cancel) setCatalogNote("error");
+      })
+      .finally(() => {
+        if (!cancel) setCatalogReady(true);
+      });
+    const poll = window.setInterval(() => {
+      void fetchCatalog()
+        .then(async (remote) => {
+          if (cancel || dirty.current) return;
+          canPush.current = true;
+          const local = stateRef.current;
+          const mark = readSync();
+          if (mark && mark.hash !== catalogHash(local.products, local.watches)) return;
+          const localCustom = isCustomCatalog(local.products, local.watches);
+          if (remote.revision === 0 && localCustom) {
+            await publish(local.products, local.watches);
+            if (!cancel) setCatalogNote("live");
+            return;
+          }
+          if (
+            remote.revision > 0 &&
+            localCustom &&
+            !isCustomCatalog(remote.products, remote.watches)
+          ) {
+            await publish(local.products, local.watches);
+            if (!cancel) setCatalogNote("live");
+            return;
+          }
+          if (remote.revision === seenRevision.current || remote.revision === 0) return;
+          const applied = applyRemote(remote.products, remote.watches);
+          if (!applied) return;
+          seenRevision.current = remote.revision;
+          writeSync(remote.revision, applied.products, applied.watches);
+          if (!cancel) setCatalogNote("live");
+        })
+        .catch(() => {
+          /* الإبقاء على آخر كتالوج ظاهر */
+        });
+    }, 15000);
+    return () => {
+      cancel = true;
+      window.clearInterval(poll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!catalogReady || !canPush.current) return;
+    if (suppressPush.current) {
+      suppressPush.current = false;
+      if (!dirty.current) return;
+    }
+    const timer = window.setTimeout(() => {
+      const snapshot = sharedCatalog(stateRef.current.products, stateRef.current.watches);
+      void pushCatalog(snapshot.products, snapshot.watches)
+        .then((saved) => {
+          seenRevision.current = saved.revision;
+          writeSync(saved.revision, snapshot.products, snapshot.watches);
+          if (catalogHash(stateRef.current.products, stateRef.current.watches) === catalogHash(snapshot.products, snapshot.watches)) {
+            dirty.current = false;
+          }
+          setCatalogNote("live");
+        })
+        .catch(() => setCatalogNote("error"));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [state.products, state.watches, catalogReady]);
 
   const addToCart: StoreApi["addToCart"] = (productId, ml, qty = 1) => {
     const current = stateRef.current;
@@ -224,6 +444,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       status: "جديد",
       createdAt: new Date().toISOString(),
     };
+    dirty.current = true;
     setState((latest) => {
       if (latest.orders.some((item) => item.id === order.id)) return latest;
       const enough = order.items.every((item) => {
@@ -257,6 +478,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const logout = () => setState((current) => ({ ...current, staff: null }));
 
   const saveProduct: StoreApi["saveProduct"] = (product) => {
+    dirty.current = true;
     setState((current) => ({
       ...current,
       products: current.products.some((item) => item.id === product.id)
@@ -266,6 +488,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteProduct: StoreApi["deleteProduct"] = (id) => {
+    dirty.current = true;
     setState((current) => ({
       ...current,
       products: current.products.filter((item) => item.id !== id),
@@ -300,6 +523,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const addWatchPhotos: StoreApi["addWatchPhotos"] = (images) => {
+    dirty.current = true;
     const room = 12 - stateRef.current.watches.length;
     const next = images.filter((image) => image.startsWith("data:image")).slice(0, Math.max(room, 0));
     if (next.length === 0) return "limit";
@@ -311,10 +535,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteWatchPhoto: StoreApi["deleteWatchPhoto"] = (id) => {
+    dirty.current = true;
     setState((current) => ({ ...current, watches: current.watches.filter((photo) => photo.id !== id) }));
   };
 
   const resetDemo = () => {
+    dirty.current = true;
     setState((current) => ({ ...initial, staff: current.staff }));
   };
 
@@ -337,6 +563,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addWatchPhotos,
     deleteWatchPhoto,
     resetDemo,
+    catalogNote,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
