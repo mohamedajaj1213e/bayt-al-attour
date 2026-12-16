@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { formatDate, money, SHOP_CITY, SHOP_PHONE, whatsappHref } from "../format";
 import { useStore } from "../store";
@@ -9,25 +9,80 @@ const flow: OrderStatus[] = ["جديد", "قيد التجهيز", "تم الشح
 
 export function Watches() {
   useTitle("الساعات");
+  const { watches } = useStore();
+  const [open, setOpen] = useState<number | null>(null);
+  const photo = open === null ? undefined : watches[open];
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null);
+      if (event.key === "ArrowLeft") setOpen((index) => (index === null ? index : (index + 1) % watches.length));
+      if (event.key === "ArrowRight") setOpen((index) => (index === null ? index : (index - 1 + watches.length) % watches.length));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, watches.length]);
+
+  if (watches.length === 0) {
+    return (
+      <div className="page section">
+        <div className="wrap">
+          <section className="watches-page">
+            <p className="eyebrow">نُخبة</p>
+            <h1>قسم الساعات</h1>
+            <p className="soon-line">قيد التطوير مستقبلاً</p>
+            <p className="muted">نجهّز مجموعة ساعات تليق بالدار. هذا القسم سيُفتح لاحقاً، والعطور متاحة الآن.</p>
+            <Link className="btn btn-dark" to="/shop">
+              تصفح العطور
+            </Link>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="page section">
+    <div className="page section tight">
       <div className="wrap">
-        <section className="watches-page">
-          <svg className="watch-mark watch-mark-lg" viewBox="0 0 120 160" aria-hidden="true">
-            <rect x="46" y="4" width="28" height="36" rx="6" fill="#c4a36a" />
-            <rect x="46" y="120" width="28" height="36" rx="6" fill="#c4a36a" />
-            <circle cx="60" cy="80" r="46" fill="#14110e" />
-            <circle cx="60" cy="80" r="38" fill="#f6f0e7" />
-            <circle cx="60" cy="80" r="3" fill="#14110e" />
-            <path d="M60 80 V52" stroke="#14110e" strokeWidth="2.4" strokeLinecap="round" />
-            <path d="M60 80 L78 92" stroke="#8a6232" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-          <p className="eyebrow">نُخبة</p>
-          <h1>قسم الساعات</h1>
-          <p className="soon-line">قيد التطوير مستقبلاً</p>
-          <p className="muted">نجهّز مجموعة ساعات تليق بالدار. هذا القسم سيُفتح لاحقاً، والعطور متاحة الآن.</p>
-          <Link className="btn btn-dark" to="/shop">تصفح العطور</Link>
-        </section>
+        <p className="eyebrow">نُخبة</p>
+        <h1>الساعات</h1>
+        <p className="intro">صور المجموعة. اضغط أي صورة لتكبيرها.</p>
+        <div className="watch-grid">
+          {watches.map((item, index) => (
+            <button key={item.id} type="button" onClick={() => setOpen(index)} aria-label={`تكبير الصورة ${index + 1}`}>
+              <img src={item.image} alt={`ساعة ${index + 1}`} />
+            </button>
+          ))}
+        </div>
+        {photo && (
+          <div className="watch-lightbox" role="dialog" aria-modal="true" aria-label="صورة الساعة">
+            <button className="lightbox-close" type="button" onClick={() => setOpen(null)} aria-label="إغلاق">
+              ×
+            </button>
+            {watches.length > 1 && (
+              <button
+                className="lightbox-nav prev"
+                type="button"
+                aria-label="الصورة السابقة"
+                onClick={() => setOpen((index) => (index === null ? index : (index - 1 + watches.length) % watches.length))}
+              >
+                ‹
+              </button>
+            )}
+            <img src={photo.image} alt={`ساعة ${(open ?? 0) + 1}`} />
+            {watches.length > 1 && (
+              <button
+                className="lightbox-nav next"
+                type="button"
+                aria-label="الصورة التالية"
+                onClick={() => setOpen((index) => (index === null ? index : (index + 1) % watches.length))}
+              >
+                ›
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

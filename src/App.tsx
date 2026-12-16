@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import { AdminLogin, AdminShell, Dashboard, MessagesAdmin, OrderAdminDetail, OrdersAdmin, ProductForm, ProductsAdmin } from "./admin";
+import { AdminLogin, AdminShell, Dashboard, MessagesAdmin, OrderAdminDetail, OrdersAdmin, ProductForm, ProductsAdmin, WatchesAdmin } from "./admin";
 import { About, Contact, NotFound, OrderSuccess, Track, Watches, Wishlist } from "./pages/InfoPages";
 import { CartPage } from "./pages/CartPage";
 import { Checkout } from "./pages/Checkout";
@@ -29,6 +29,7 @@ export function App() {
       <Route path="staff" element={<AdminShell />}>
         <Route index element={<Dashboard />} />
         <Route path="products" element={<ProductsAdmin />} />
+        <Route path="watches" element={<WatchesAdmin />} />
         <Route path="products/new" element={<ProductForm />} />
         <Route path="products/:id" element={<ProductForm />} />
         <Route path="orders" element={<OrdersAdmin />} />

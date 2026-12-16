@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { BRAND, displaySize, money, previousPrice, SHOP_PHONE, totalStock, whatsappHref } from "./format";
+import { BRAND, discountPercent, displaySize, money, previousPrice, SHOP_PHONE, totalStock, whatsappHref } from "./format";
 import { Logo, useTheme } from "./theme";
 import { recordVisit } from "./visitors";
 import { useStore } from "./store";
@@ -78,6 +78,7 @@ export function ProductCard({ product }: { product: Product }) {
   const wished = wishlist.includes(product.id);
   const stock = totalStock(product);
   const offer = displaySize(product);
+  const off = discountPercent(offer.price, offer.previousPrice);
   return (
     <article className="pcard">
       <div className={`stage ${product.image ? "has-photo" : ""}`}>
@@ -90,7 +91,7 @@ export function ProductCard({ product }: { product: Product }) {
         >
           <Heart filled={wished} />
         </button>
-        {stock === 0 && <span className="ribbon">نفد</span>}
+        {stock === 0 ? <span className="ribbon">نفد</span> : off > 0 ? <span className="ribbon gold">خصم {off}٪</span> : null}
         <Link to={`/product/${product.id}`} className="stage-link" aria-label={product.name}>
           <ProductFace name={product.name} image={product.image} />
         </Link>

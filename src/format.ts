@@ -47,6 +47,12 @@ export function previousPrice(price: number, previous?: number) {
   return previous && previous > price ? previous : undefined;
 }
 
+export function discountPercent(price: number, previous?: number) {
+  const was = previousPrice(price, previous);
+  if (!was) return 0;
+  return Math.round((1 - price / was) * 100);
+}
+
 export function signaturePrice(product: Product) {
   return (product.sizes.find((size) => size.ml === 50) ?? product.sizes[0])?.price ?? 0;
 }

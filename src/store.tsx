@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { seedMessages, seedOrders, seedProducts } from "./data";
 import { GIFT_FEE, shippingFor } from "./format";
-import type { CartItem, Message, Order, OrderInput, Product, StaffSession } from "./types";
+import type { CartItem, Message, Order, OrderInput, Product, StaffSession, WatchPhoto } from "./types";
 
 export const STAFF_LOGIN = {
   email: "employee@bayt.sa",
@@ -17,6 +17,7 @@ type State = {
   messages: Message[];
   cart: CartItem[];
   wishlist: string[];
+  watches: WatchPhoto[];
   staff: StaffSession | null;
 };
 
@@ -26,6 +27,7 @@ const initial: State = {
   messages: seedMessages,
   cart: [],
   wishlist: [],
+  watches: [],
   staff: null,
 };
 
@@ -63,6 +65,10 @@ function withPreviousPrices(products: Product[]) {
   });
 }
 
+function validWatch(item: WatchPhoto) {
+  return Boolean(item && item.id && typeof item.image === "string" && item.image.startsWith("data:image"));
+}
+
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
@@ -75,6 +81,7 @@ function load(): State {
       messages: Array.isArray(data.messages) ? data.messages : [],
       cart: Array.isArray(data.cart) ? data.cart : [],
       wishlist: Array.isArray(data.wishlist) ? data.wishlist : [],
+      watches: Array.isArray(data.watches) ? data.watches.filter(validWatch) : [],
       staff: data.staff?.name && data.staff.email ? data.staff : null,
     };
   } catch {
@@ -103,6 +110,8 @@ type StoreApi = State & {
   addMessage: (input: Omit<Message, "id" | "read" | "createdAt">) => void;
   markMessage: (id: string, read: boolean) => void;
   deleteMessage: (id: string) => void;
+  addWatchPhotos: (images: string[]) => "ok" | "limit";
+  deleteWatchPhoto: (id: string) => void;
   resetDemo: () => void;
 };
 
@@ -114,7 +123,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   stateRef.current = state;
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      /* الصور الكبيرة قد تتجاوز سعة المتصفح */
+    }
   }, [state]);
 
   const addToCart: StoreApi["addToCart"] = (productId, ml, qty = 1) => {
@@ -286,6 +299,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, messages: current.messages.filter((message) => message.id !== id) }));
   };
 
+  const addWatchPhotos: StoreApi["addWatchPhotos"] = (images) => {
+    const room = 12 - stateRef.current.watches.length;
+    const next = images.filter((image) => image.startsWith("data:image")).slice(0, Math.max(room, 0));
+    if (next.length === 0) return "limit";
+    setState((current) => ({
+      ...current,
+      watches: [...current.watches, ...next.map((image) => ({ id: crypto.randomUUID(), image }))].slice(0, 12),
+    }));
+    return next.length < images.length ? "limit" : "ok";
+  };
+
+  const deleteWatchPhoto: StoreApi["deleteWatchPhoto"] = (id) => {
+    setState((current) => ({ ...current, watches: current.watches.filter((photo) => photo.id !== id) }));
+  };
+
   const resetDemo = () => {
     setState((current) => ({ ...initial, staff: current.staff }));
   };
@@ -306,6 +334,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addMessage,
     markMessage,
     deleteMessage,
+    addWatchPhotos,
+    deleteWatchPhoto,
     resetDemo,
   };
 

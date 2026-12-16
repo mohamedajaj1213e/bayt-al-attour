@@ -15,6 +15,11 @@ export type Size = {
   stock: number;
 };
 
+export type WatchPhoto = {
+  id: string;
+  image: string;
+};
+
 export type Product = {
   id: string;
   name: string;

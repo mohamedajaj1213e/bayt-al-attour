@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { money, previousPrice } from "../format";
+import { discountPercent, money, previousPrice } from "../format";
 import { useStore } from "../store";
 import { PricePair, ProductCard, ProductFace, Qty, useTitle } from "../ui";
 
@@ -34,6 +34,7 @@ export function ProductPage() {
   }
 
   const size = product.sizes.find((item) => item.ml === ml) ?? product.sizes[0];
+  const off = discountPercent(size.price, size.previousPrice);
   const wished = wishlist.includes(product.id);
   const related = products
     .filter((item) => item.id !== product.id && (item.category === product.category || item.gender === product.gender))
@@ -81,7 +82,10 @@ export function ProductPage() {
             <h1>{product.name}</h1>
             <p className="lede dark">{product.subtitle}</p>
             <p>{product.description}</p>
-            <PricePair big price={size.price} previous={size.previousPrice} />
+            <div className="price-with-deal">
+              <PricePair big price={size.price} previous={size.previousPrice} />
+              {off > 0 && <span className="deal">خصم {off}٪</span>}
+            </div>
             <p className="meta">تركيز عالٍ · Extrait · {size.stock > 0 ? `متوفر ${size.stock}` : "نفدت هذه العبوة"}</p>
             <div className="sizes">
               {product.sizes.map((item) => {

@@ -100,6 +100,9 @@ export function AdminShell() {
           <NavLink to="/staff/products" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
             العطور
           </NavLink>
+          <NavLink to="/staff/watches" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
+            الساعات
+          </NavLink>
           <NavLink to="/staff/orders" className={({ isActive }) => (isActive ? "side-link active" : "side-link")}>
             الطلبات
             {fresh > 0 && <em>{fresh}</em>}
@@ -271,6 +274,79 @@ function PriceCell({ product }: { product: Product }) {
       {was ? <s className="price-was">{money(was)}</s> : null}
       <strong>{money(offer.price)}</strong>
     </span>
+  );
+}
+
+export function WatchesAdmin() {
+  useTitle("صور الساعات");
+  const { watches, addWatchPhotos, deleteWatchPhoto } = useStore();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const onFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const images: string[] = [];
+      for (const file of Array.from(list)) {
+        if (!file.type.startsWith("image/")) continue;
+        images.push(await readProductImage(file));
+      }
+      if (images.length === 0) {
+        setNote("اختر ملفات صور.");
+        return;
+      }
+      const result = addWatchPhotos(images);
+      setNote(result === "limit" ? "الحد ١٢ صورة. أُضيف ما اتسع منها." : "أُضيفت الصور إلى قسم الساعات.");
+    } catch {
+      setNote("تعذر قراءة إحدى الصور. جرّب ملفاً آخر.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">المجموعة</p>
+          <h1>صور الساعات</h1>
+        </div>
+        <p className="meta">{watches.length} / 12</p>
+      </div>
+      <p className="intro">يمكن اختيار عدة صور دفعة واحدة. تظهر في صفحة الساعات.</p>
+      <label className="field">
+        إضافة صور
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          disabled={busy || watches.length >= 12}
+          onChange={(event) => {
+            void onFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
+      </label>
+      {note && (
+        <p className="flash" role="status">
+          {note}
+        </p>
+      )}
+      {watches.length > 0 && (
+        <div className="watch-admin-grid">
+          {watches.map((photo, index) => (
+            <article key={photo.id}>
+              <img src={photo.image} alt={`ساعة ${index + 1}`} />
+              <button type="button" className="text-link" onClick={() => deleteWatchPhoto(photo.id)}>
+                حذف
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

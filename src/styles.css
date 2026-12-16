@@ -379,6 +379,17 @@ button.chip-link { font: inherit; cursor: pointer; }
   font-size: 12px;
 }
 .ribbon.gold { background: var(--gold); color: #1a140f; }
+.price-with-deal { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.deal {
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: #1a140f;
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
 .pcard-body { padding: 12px 14px 14px; display: grid; gap: 8px; }
 .pcard-body h3 { font-family: "Tajawal", sans-serif; font-size: 16px; font-weight: 800; }
 .pcard-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -691,6 +702,50 @@ button.chip-link { font: inherit; cursor: pointer; }
 }
 .watches-page h1 { font-size: clamp(46px, 6vw, 78px); }
 .watches-page .btn { margin-top: 12px; }
+.watch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.watch-grid button {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--white);
+  cursor: pointer;
+}
+.watch-grid img, .watch-admin-grid img { width: 100%; height: 260px; object-fit: cover; display: block; }
+.watch-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.watch-admin-grid article {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+}
+.watch-admin-grid img { height: 180px; }
+.watch-admin-grid button { justify-self: start; margin: 8px 10px 10px; }
+.watch-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 10, 0.88);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.watch-lightbox img { max-width: min(920px, 100%); max-height: 86vh; object-fit: contain; border-radius: 12px; }
+.lightbox-close, .lightbox-nav {
+  position: absolute;
+  border: 0;
+  background: #fff;
+  color: #1a140f;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 28px;
+  line-height: 1;
+}
+.lightbox-close { top: 16px; inset-inline-end: 16px; }
+.lightbox-nav.prev { inset-inline-start: 16px; }
+.lightbox-nav.next { inset-inline-end: 16px; }
 
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--gold);
@@ -707,7 +762,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   .mobile-panel { display: grid; }
   .nav { grid-template-columns: auto 1fr auto; }
   .desk-search, .staff-link { display: none; }
-  .grid-4, .grid-products { grid-template-columns: 1fr 1fr; }
+  .grid-4, .grid-products, .watch-grid { grid-template-columns: 1fr 1fr; }
   .admin-shell { grid-template-columns: 1fr; }
   .admin-side { position: sticky; height: auto; z-index: 30; }
   .admin-side nav { display: flex; overflow: auto; }
