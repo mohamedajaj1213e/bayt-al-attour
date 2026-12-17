@@ -200,7 +200,6 @@ button.chip-link { font: inherit; cursor: pointer; }
   padding: 11px 12px;
 }
 .desk-search input { width: 210px; background: transparent; }
-.staff-link { text-decoration: none; font-size: 14px; font-weight: 700; padding-inline: 8px; }
 .menu-btn, .mobile-panel { display: none; }
 .mobile-panel {
   background: var(--paper);
@@ -407,15 +406,15 @@ button.chip-link { font: inherit; cursor: pointer; }
 .pcard-body h3 a, .crumb a { text-decoration: none; }
 .sub { color: var(--muted); font-size: 14px; }
 .price { font-weight: 800; margin-top: 0; }
-.price.big { font-family: "Amiri", serif; font-size: 40px; font-weight: 700; }
+.price.big { font-family: "Amiri", serif; font-size: clamp(26px, 5vw, 34px); font-weight: 700; line-height: 1.35; white-space: normal; }
 .price-pair { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.2; }
-.price-pair.big { align-items: flex-start; gap: 6px; margin: 8px 0; }
-.price-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.price-pair.big { align-items: flex-start; gap: 6px; margin: 8px 0; max-width: 100%; }
+.price-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; max-width: 100%; }
 .price-label { font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); }
 .price, .price-was { white-space: nowrap; }
 .price-was { color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: line-through; }
-.price-pair.big .price-was { font-size: 22px; }
-.size .price-was { font-size: 12px; }
+.price-pair.big .price-was { font-size: 18px; line-height: 1.4; white-space: normal; }
+.size .price-was, .size span { font-size: 13px; line-height: 1.4; white-space: normal; }
 
 .story { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: center; }
 .story-copy { display: grid; gap: 12px; }
@@ -762,7 +761,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   .menu-btn { display: inline-grid; }
   .mobile-panel { display: grid; }
   .nav { grid-template-columns: auto 1fr auto; }
-  .desk-search, .staff-link { display: none; }
+  .desk-search { display: none; }
   .grid-4, .grid-products, .watch-grid { grid-template-columns: 1fr 1fr; }
   .admin-shell { grid-template-columns: 1fr; }
   .admin-side { position: sticky; height: auto; z-index: 30; }

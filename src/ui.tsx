@@ -253,9 +253,6 @@ export function Layout() {
               <Bag />
               {count > 0 && <span className="badge">{count}</span>}
             </Link>
-            <Link to="/staff" className="staff-link">
-              الموظف
-            </Link>
           </div>
         </div>
         {open && (
@@ -285,9 +282,6 @@ export function Layout() {
             </NavLink>
             <NavLink to="/track" onClick={() => setOpen(false)}>
               تتبع الطلب
-            </NavLink>
-            <NavLink to="/staff" onClick={() => setOpen(false)}>
-              دخول الموظف
             </NavLink>
           </div>
         )}

@@ -19,11 +19,8 @@ export function whatsappHref(text?: string) {
 }
 
 export function money(value: number) {
-  return new Intl.NumberFormat("ar-SA", {
-    style: "currency",
-    currency: "SAR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  const amount = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 0 }).format(value);
+  return `${amount} دولار أمريكي`;
 }
 
 export function formatDate(iso: string) {
